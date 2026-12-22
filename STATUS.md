@@ -29,6 +29,11 @@ NQ/ES), Replay, Backtest, Nhật ký. Kiến trúc chi tiết: `CORE.md`.
       Bản macOS của OpenMarket không cần thêm (cùng lõi Electron/UI web).
 - [x] Sườn UI v3: thanh phiên Asia/London/NY/Daily, toolbar vẽ bên trái,
       modal Indicators (10 lớp bật/tắt, lưu local), thanh Replay demo.
+- [x] Vỏ ngoài UI v5 (làm từ ngoài vào trong, theo ý chủ dự án): topbar
+      tìm symbol/alert/lưu layout/settings/toàn màn hình, TF pills,
+      toolbar vẽ 18 công cụ, sidebar phải 10 panel + watchlist drawer,
+      thanh dưới khoảng thời gian + đồng hồ VN + Log/Auto/đi tới ngày,
+      hộp thoại symbol/alert/settings/loại chart/layout.
 - [x] Sườn UI v4: nền heatmap thanh khoản + liquidity wall, bong bóng
       lệnh lớn, dải CVD, tape strip, 3 chế độ chart (phím 1/2/3, I).
       Tham khảo chart mã nguồn mở GitHub, ghi trong `UI-REFERENCE.md`.
@@ -65,3 +70,6 @@ NQ/ES), Replay, Backtest, Nhật ký. Kiến trúc chi tiết: `CORE.md`.
 - 2026-12-22: Lưu phân tích video 6 bước vào `VIDEO-6-BUOC.md`.
 - 2026-12-22: Bỏ hướng DeepSeek (lỗi toolCallId), tiếp tục tại Muse;
   dựng sườn UI v4 theo chart mã nguồn mở trên GitHub.
+- 2026-12-22: Chủ dự án chốt hướng làm từ ngoài vào trong — vỏ giao diện
+  đầy đủ tính năng kiểu TradingView/OpenMarket trước, phần nến/data sau.
+  Dựng vỏ ngoài UI v5.

@@ -95,6 +95,36 @@
     padding:9px 0;border-bottom:1px dashed var(--line)}
   .switch{width:44px;height:24px;border-radius:12px;position:relative;flex:none}
   .switch.on{background:rgba(34,197,94,.35);border-color:var(--green)}
+
+  /* UI v5 outer shell — TradingView/OpenMarket style, outside-in */
+  #shell{grid-template-columns:48px 1fr 48px}
+  #rightBar{display:flex;flex-direction:column;gap:4px;padding:8px 5px;
+    background:var(--panel);border-left:1px solid var(--line);align-items:center}
+  #rightBar button,#drawBar button{width:37px;height:37px;padding:0;font-size:16px;border-radius:9px}
+  #rightBar button:hover,#drawBar button:hover{border-color:var(--blue);color:var(--blue)}
+  .barSep{width:26px;border-top:1px solid var(--line);margin:5px 0}
+  #bottomBar{display:flex;gap:6px;align-items:center;padding:6px 14px;flex-wrap:wrap;
+    background:var(--panel);border-top:1px solid var(--line);color:var(--muted);font-size:12.5px}
+  #bottomBar button{padding:3px 9px;border-radius:6px}
+  #bottomBar button.active{color:var(--blue);border-color:var(--blue)}
+  .topBtn{white-space:nowrap}
+  #shellModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:60}
+  #shellModal.open{display:flex;align-items:flex-start;justify-content:center;padding-top:7vh}
+  #shellBox{background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    width:min(560px,94vw);max-height:82vh;overflow:auto;padding:20px;
+    box-shadow:0 24px 70px rgba(0,0,0,.55)}
+  #shellBox h2{margin:0 0 14px;font-size:17px}
+  .menuRow{display:flex;justify-content:space-between;align-items:center;gap:12px;
+    padding:10px 8px;border-bottom:1px dashed var(--line);cursor:pointer;border-radius:8px}
+  .menuRow:hover{background:var(--panel2)}
+  .menuRow small{color:var(--muted)}
+  #watchDrawer{display:none;position:fixed;top:0;right:48px;height:100vh;width:300px;z-index:40;
+    background:var(--panel);border-left:1px solid var(--line);padding:16px;overflow:auto;
+    box-shadow:-18px 0 44px rgba(0,0,0,.45)}
+  #watchDrawer.open{display:block}
+  .wlRow{display:grid;grid-template-columns:1fr auto auto;gap:10px;padding:9px 4px;
+    border-bottom:1px dashed var(--line);font-variant-numeric:tabular-nums;cursor:pointer}
+  .wlRow:hover{background:var(--panel2)}
   @media (max-width:980px){main{grid-template-columns:1fr;height:auto}
     #chartWrap{height:520px}.grid2,.grid3{grid-template-columns:1fr}}
 </style>
@@ -121,6 +151,11 @@
   <button id="btnLive">Live Binance</button>
   <button id="btnBridge">Bridge localhost</button>
   <span class="dot" id="dot"></span><span id="status">Demo data</span>
+  <button class="topBtn" id="btnSymbolSearch" title="Tìm symbol (/)">🔍 Symbol</button>
+  <button class="topBtn" id="btnAlert" title="Tạo cảnh báo">🔔 Alert</button>
+  <button class="topBtn" id="btnSaveLayout" title="Lưu layout">💾 Lưu</button>
+  <button class="topBtn" id="btnSettings" title="Cài đặt">⚙️</button>
+  <button class="topBtn" id="btnFullscreen" title="Toàn màn hình">⛶</button>
   <span style="flex:1"></span><span id="price">—</span>
 </header>
 <nav>
@@ -135,19 +170,38 @@
   <button data-session="London">London</button>
   <button data-session="New York" class="active">New York</button>
   <button data-session="Daily">Daily</button>
+  <span class="barSep" style="width:1px;height:22px;border-top:none;border-left:1px solid var(--line)"></span>
+  <span class="lbl">TF</span>
+  <button data-tfpill="60">1m</button><button data-tfpill="300" class="active">5m</button>
+  <button data-tfpill="900">15m</button><button data-tfpill="3600">1H</button><button data-tfpill="86400">1D</button>
   <span style="flex:1"></span>
+  <button id="btnChartType">Loại chart ▾</button>
   <button id="btnIndicators">Indicators</button>
   <button id="btnLayout">Layout ▦</button>
 </div>
 <div id="shell">
   <div id="drawBar" title="Công cụ vẽ">
-    <button data-tool="cursor" class="active" title="Con trỏ">➤</button>
+    <button data-tool="cursor" class="active" title="Con trỏ / Crosshair">➤</button>
     <button data-tool="trend" title="Đường xu hướng">╱</button>
+    <button data-tool="ray" title="Tia">↗</button>
     <button data-tool="hline" title="Đường ngang">─</button>
-    <button data-tool="fib" title="Fibonacci">☰</button>
-    <button data-tool="text" title="Văn bản">T</button>
-    <button data-tool="measure" title="Đo lường">📐</button>
-    <button data-tool="magnet" title="Nam châm">🧲</button>
+    <button data-tool="vline" title="Đường dọc">│</button>
+    <div class="barSep"></div>
+    <button data-tool="fib" title="Fibonacci retracement">☰</button>
+    <button data-tool="fibext" title="Fibonacci extension">≣</button>
+    <button data-tool="channel" title="Kênh song song">⫽</button>
+    <button data-tool="pitchfork" title="Pitchfork">Ψ</button>
+    <div class="barSep"></div>
+    <button data-tool="rect" title="Hình chữ nhật / vùng">▭</button>
+    <button data-tool="ellipse" title="Elip">◯</button>
+    <button data-tool="brush" title="Cọ vẽ tự do">🖌</button>
+    <button data-tool="text" title="Văn bản / ghi chú">T</button>
+    <button data-tool="arrow" title="Mũi tên đánh dấu">➶</button>
+    <div class="barSep"></div>
+    <button data-tool="measure" title="Đo lường / vị thế Long-Short">📐</button>
+    <button data-tool="magnet" title="Nam châm bám giá">🧲</button>
+    <button data-tool="lock" title="Khóa hình vẽ">🔒</button>
+    <button data-tool="eye" title="Ẩn/hiện hình vẽ">👁</button>
     <button data-tool="trash" title="Xóa hình vẽ">🗑</button>
   </div>
   <div id="shellMain">
@@ -221,7 +275,34 @@
 </main>
 
   </div>
+  <div id="rightBar" title="Panel bên phải">
+    <button data-panel="watchlist" title="Watchlist">★</button>
+    <button data-panel="alerts" title="Cảnh báo">🔔</button>
+    <button data-panel="data" title="Data window">▦</button>
+    <button data-panel="calendar" title="Lịch kinh tế">📅</button>
+    <button data-panel="news" title="Tin tức">📰</button>
+    <div class="barSep"></div>
+    <button data-panel="objects" title="Object tree / lớp vẽ">🌲</button>
+    <button data-panel="options" title="Option chain / gamma">γ</button>
+    <button data-panel="journal" title="Nhật ký">📓</button>
+    <button data-panel="chat" title="Ghi chú / chat">💬</button>
+    <div class="barSep"></div>
+    <button data-panel="help" title="Trợ giúp / phím tắt">?</button>
+  </div>
 </div>
+<div id="watchDrawer"></div>
+<div id="bottomBar">
+  <button data-range="1D">1D</button><button data-range="5D">5D</button>
+  <button data-range="1M">1M</button><button data-range="3M">3M</button>
+  <button data-range="6M">6M</button><button data-range="YTD">YTD</button>
+  <button data-range="1Y">1Y</button><button data-range="5Y">5Y</button>
+  <button data-range="All" class="active">All</button>
+  <span style="flex:1"></span>
+  <span id="clockVN"></span><span>·</span><span>Asia/Ho_Chi_Minh (UTC+7)</span>
+  <button id="btnLog">Log</button><button id="btnAuto" class="active">Auto</button>
+  <button id="btnGoto">Đi tới ngày…</button>
+</div>
+<div id="shellModal"><div id="shellBox"></div></div>
 <div id="replayBar">
   <button id="replayPlay">▶ Replay</button>
   <select id="replaySpeed"><option>1x</option><option>2x</option><option>5x</option><option>10x</option></select>
@@ -553,6 +634,124 @@ document.addEventListener("keydown",e=>{
   if(["1","2","3"].includes(e.key))
     document.querySelector(`[data-chartmode="${modes[+e.key-1]}"]`)?.click();
   if(e.key.toLowerCase()==="i")$("btnIndicators").click();
+});
+
+
+/* ---------- UI v5 outer shell ---------- */
+function openShell(title,body){
+  $("shellBox").innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center">
+    <h2>${title}</h2><button onclick="document.getElementById('shellModal').classList.remove('open')">✕</button></div>${body}`;
+  $("shellModal").classList.add("open");
+}
+$("shellModal").onclick=e=>{if(e.target.id==="shellModal")$("shellModal").classList.remove("open");};
+const SYMBOLS=[["NQ","Nasdaq 100 Futures · CME"],["MNQ","Micro Nasdaq · CME"],
+ ["ES","S&P 500 Futures · CME"],["MES","Micro S&P · CME"],["CL","Crude Oil · NYMEX"],
+ ["GC","Gold · COMEX"],["QQQ","Invesco QQQ · NASDAQ"],["SPY","SPDR S&P 500 · NYSE"],
+ ["SPX","S&P 500 Index"],["VIX","Volatility Index"],["BTCUSDT","Bitcoin · Binance"],
+ ["ETHUSDT","Ethereum · Binance"]];
+function symbolSearch(){
+  openShell("Tìm symbol",`<input id="symQ" placeholder="Gõ NQ, ES, QQQ, BTC…" style="width:100%;margin-bottom:10px">
+   <div id="symList"></div>`);
+  const draw=q=>{$("symList").innerHTML=SYMBOLS
+    .filter(([s,d])=>(s+d).toLowerCase().includes(q.toLowerCase()))
+    .map(([s,d])=>`<div class="menuRow" data-sym="${s}"><b>${s}</b><small>${d}</small></div>`).join("")
+    ||"<p style='color:var(--muted)'>Không thấy symbol.</p>";
+    document.querySelectorAll("[data-sym]").forEach(r=>r.onclick=()=>{
+      const sel=$("symbol");
+      if([...sel.options].some(o=>o.value===r.dataset.sym)){sel.value=r.dataset.sym;
+        sel.dispatchEvent(new Event("change"));}
+      else setStatus(r.dataset.sym+" — symbol tham chiếu (chưa nối data)");
+      $("shellModal").classList.remove("open");});};
+  draw("");$("symQ").focus();$("symQ").oninput=e=>draw(e.target.value);
+}
+$("btnSymbolSearch").onclick=symbolSearch;
+$("btnAlert").onclick=()=>openShell("Tạo cảnh báo",
+  [["Giá vượt lên trên","Crossing up"],["Giá xuống dưới","Crossing down"],
+   ["Delta phiên vượt ngưỡng","Orderflow"],["Chạm POC / VAH / VAL","Volume profile"],
+   ["Chạm gamma flip / call wall / put wall","Options"],["Imbalance lớn xuất hiện","Footprint"]]
+  .map(([a,b])=>`<div class="menuRow"><span>${a}</span><small>${b}</small></div>`).join("")+
+  `<p style="color:var(--muted)">Sườn cảnh báo — nối thông báo thật ở bước sau.</p>`);
+$("btnSettings").onclick=()=>openShell("Cài đặt chart",
+  [["Symbol / trạng thái phiên","Hiện tại: "+S.symbol],
+   ["Múi giờ","Asia/Ho_Chi_Minh (UTC+7)"],["Thang giá","Tự động / Log"],
+   ["Màu nến tăng / giảm","Xanh lá / Đỏ hồng"],["Lưới nền","Mờ"],
+   ["Crosshair","Bám theo chuột"],["Âm thanh cảnh báo","Tắt"],
+   ["Ngôn ngữ giao diện","Tiếng Việt"]]
+  .map(([a,b])=>`<div class="menuRow"><span>${a}</span><small>${b}</small></div>`).join(""));
+$("btnChartType").onclick=()=>openShell("Loại chart",
+  [["heatmap","Heatmap thanh khoản"],["footprint","Footprint bid × ask"],
+   ["candles","Nến Nhật"],["area","Vùng (sắp có)"],["line","Đường (sắp có)"],
+   ["tpo","TPO / Market Profile (sắp có)"],["renko","Renko (sắp có)"]]
+  .map(([m,a])=>`<div class="menuRow" data-ct="${m}"><span>${a}</span><small>${S.chartMode===m?"● đang dùng":""}</small></div>`).join(""));
+document.addEventListener("click",e=>{
+  const ct=e.target.closest("[data-ct]");if(!ct)return;
+  if(["heatmap","footprint","candles"].includes(ct.dataset.ct))
+    document.querySelector(`[data-chartmode="${ct.dataset.ct}"]`)?.click();
+  else setStatus("Loại chart này sẽ làm ở bước trong (sau vỏ ngoài)");
+  $("shellModal").classList.remove("open");
+});
+$("btnLayout").onclick=()=>openShell("Bố cục màn hình",
+  [["1 chart","Orderflow toàn màn hình"],["2 chart","NQ + ES cạnh nhau"],
+   ["4 chart","NQ · ES · QQQ · SPY"],["Workspace","Chart + Option Terminal + Nhật ký"],
+   ["Heatmap + DOM","Kiểu Bookmap"],["Lưu bố cục hiện tại","Đặt tên và lưu local"]]
+  .map(([a,b])=>`<div class="menuRow"><span>${a}</span><small>${b}</small></div>`).join(""));
+$("btnSaveLayout").onclick=()=>{try{localStorage.setItem("trueflow-layout",
+  JSON.stringify({symbol:S.symbol,mode:S.mode,chartMode:S.chartMode}));}catch{}
+  setStatus("Đã lưu layout (symbol + chế độ chart) vào máy này");};
+$("btnFullscreen").onclick=()=>{document.fullscreenElement?
+  document.exitFullscreen():document.documentElement.requestFullscreen?.();};
+document.querySelectorAll("[data-tfpill]").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("[data-tfpill]").forEach(x=>x.classList.toggle("active",x===b));
+  const tf=$("tf");if([...tf.options].some(o=>o.value===b.dataset.tfpill)){
+    tf.value=b.dataset.tfpill;tf.dispatchEvent(new Event("change"));}
+  else setStatus("Khung "+b.textContent+" — sườn ngoài, data sẽ nối sau");});
+document.querySelectorAll("[data-range]").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("[data-range]").forEach(x=>x.classList.toggle("active",x===b));
+  setStatus("Khoảng xem "+b.dataset.range+" (sườn ngoài)");});
+$("btnLog").onclick=()=>{$("btnLog").classList.toggle("active");
+  setStatus("Thang Log "+($("btnLog").classList.contains("active")?"bật":"tắt")+" (sườn ngoài)");};
+$("btnAuto").onclick=()=>{$("btnAuto").classList.toggle("active");renderChart();};
+$("btnGoto").onclick=()=>openShell("Đi tới ngày",
+  `<input type="date" style="width:100%"><p style="color:var(--muted)">
+   Dùng cùng Replay khi có lưu trữ phiên.</p>`);
+const WL=[["NQ","21.482,25","+0,42%",1],["ES","6.914,50","+0,31%",1],
+ ["QQQ","612,84","+0,55%",1],["SPY","689,12","+0,28%",1],["VIX","14,62","−3,10%",0],
+ ["CL","71,84","−0,64%",0],["GC","2.914,2","+0,18%",1],["BTCUSDT","97.500","+1,24%",1]];
+function openWatchlist(){
+  const d=$("watchDrawer");
+  d.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center">
+    <h2 style="margin:0;font-size:16px">Watchlist</h2>
+    <button onclick="document.getElementById('watchDrawer').classList.remove('open')">✕</button></div>
+    <p style="color:var(--muted);font-size:12.5px">Giá demo — nối data thật ở bước trong.</p>`+
+    WL.map(w=>`<div class="wlRow" data-wl="${w[0]}"><b>${w[0]}</b><span>${w[1]}</span>
+      <span style="color:${w[3]?"#22c55e":"#f43f5e"};font-weight:700">${w[2]}</span></div>`).join("");
+  d.classList.toggle("open");
+  d.querySelectorAll("[data-wl]").forEach(r=>r.onclick=()=>{
+    const sel=$("symbol");
+    if([...sel.options].some(o=>o.value===r.dataset.wl)){sel.value=r.dataset.wl;
+      sel.dispatchEvent(new Event("change"));}
+    else setStatus(r.dataset.wl+" — symbol tham chiếu (chưa nối data)");});
+}
+document.querySelectorAll("[data-panel]").forEach(b=>b.onclick=()=>{
+  const p=b.dataset.panel;
+  if(p==="watchlist")return openWatchlist();
+  if(p==="alerts")return $("btnAlert").click();
+  if(p==="journal")return document.querySelector('[data-view="journal"]')?.click();
+  if(p==="options")return document.querySelector('[data-view="options"]')?.click();
+  const info={data:["Data window","OHLC, delta, CVD, POC/VAH/VAL của nến đang trỏ chuột."],
+    calendar:["Lịch kinh tế","CPI, FOMC, NFP, tồn kho dầu… (nối nguồn lịch ở bước sau)"],
+    news:["Tin tức","Tin theo symbol đang xem (nối nguồn tin ở bước sau)"],
+    objects:["Object tree","Danh sách hình vẽ/indicator theo lớp, ẩn-hiện-khóa từng lớp."],
+    chat:["Ghi chú","Ghi chú nhanh gắn với symbol/phiên, đồng bộ cùng Nhật ký."],
+    help:["Phím tắt","1/2/3 đổi chart · I Indicators · / tìm symbol · F toàn màn hình"]}[p];
+  if(info)openShell(info[0],`<p style="color:var(--muted)">${info[1]}</p>`);
+});
+setInterval(()=>{const c=$("clockVN");if(c)c.textContent=
+  new Date().toLocaleTimeString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"});},1000);
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT")return;
+  if(e.key==="/"){e.preventDefault();symbolSearch();}
+  if(e.key.toLowerCase()==="f")$("btnFullscreen").click();
 });
 
 setMode("demo");
