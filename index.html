@@ -70,6 +70,11 @@
     border-radius:8px;padding:6px 10px;font:inherit}
   .demoTag{color:var(--amber);font-size:12px}
 
+
+  .cmode.active{color:var(--amber);border-color:var(--amber)}
+  body{background:radial-gradient(1000px 520px at 12% -10%,#16264a,transparent),
+    radial-gradient(900px 500px at 96% -6%,#0d3532,transparent),var(--bg)}
+  section{box-shadow:0 10px 30px rgba(0,0,0,.35)}
   /* UI v3 shell (OpenMarket titlebar + TradingView toolbar + TrueVision workspace) */
   #sessionBar{display:flex;gap:6px;align-items:center;padding:6px 14px;
     background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
@@ -198,8 +203,15 @@
   </section>
 
   <section id="chartWrap">
-    <h2>Footprint (bid × ask) · Volume profile bên phải</h2>
+    <h2>Heatmap · Footprint (bid × ask) · Volume profile
+      <span style="float:right">
+        <button data-chartmode="heatmap" class="cmode active">Heatmap</button>
+        <button data-chartmode="footprint" class="cmode">Footprint</button>
+        <button data-chartmode="candles" class="cmode">Nến</button>
+      </span></h2>
     <canvas id="chart"></canvas>
+    <div id="tapeStrip" style="color:var(--muted);font-size:12px;padding-top:6px">
+      Tape: chờ lệnh lớn… · Phím tắt: 1/2/3 đổi chế độ chart, I mở Indicators</div>
   </section>
 
   <section>
@@ -237,7 +249,7 @@ const S = {
   price:0, candles:new Map(), // startSec -> {o,h,l,c,levels:Map<price,{bid,ask}>,delta,vol}
   profile:new Map(),          // price -> {bid,ask}
   bids:[], asks:[], cvd:0, trades:0, large:[],
-  ws:null, timer:null, sse:null, demoPrice:97500,
+  ws:null, timer:null, sse:null, demoPrice:97500, chartMode:"heatmap",
 };
 const TICKS={BTCUSDT:5,ETHUSDT:0.5,SOLUSDT:0.05,BNBUSDT:0.1,
   NQ:0.25,MNQ:0.25,ES:0.25,MES:0.25,CL:0.01,GC:0.10};
@@ -444,6 +456,39 @@ function renderChart(){
     ctx.beginPath();ctx.moveTo(0,y(p));ctx.lineTo(chartW+profW,y(p));ctx.stroke();
     ctx.setLineDash([]);ctx.fillStyle=col;ctx.fillText(label,4,y(p)-4);
   }
+
+  // liquidity heatmap background (Bookmap / OrderFlowMap style)
+  if(S.chartMode!=="footprint"){
+    const maxRow=Math.max(0.001,...ps.rows.map(r=>r.vol));
+    for(const r of ps.rows){
+      const v=r.vol/maxRow, yy=y(r.p)-rowH/2;
+      const grad=ctx.createLinearGradient(0,0,chartW,0);
+      grad.addColorStop(0,`rgba(14,42,92,${0.10+v*0.25})`);
+      grad.addColorStop(1,`rgba(56,189,248,${0.16+v*0.55})`);
+      ctx.fillStyle=grad; ctx.fillRect(0,yy,chartW,rowH-1);
+      if(v>0.82){ctx.fillStyle="rgba(250,204,21,.9)";ctx.font="bold 10px system-ui";
+        ctx.fillText("LIQUIDITY WALL",chartW-118,yy+rowH-4);}
+    }
+    // trade bubbles from large trades
+    for(const t of S.large.slice(-14)){
+      const bx=chartW-30-Math.random()*chartW*0.55, by=y(t.price);
+      ctx.globalAlpha=0.75;
+      ctx.fillStyle=t.side==="buy"?"#22c55e":"#f43f5e";
+      ctx.beginPath();ctx.arc(bx,by,4+Math.min(14,t.qty/8),0,7);ctx.fill();
+      ctx.globalAlpha=1;
+    }
+  }
+  if(S.chartMode==="candles"){
+    candles.forEach(([start,c],i)=>{
+      const x=i*colW+colW/2, up=c.c>=c.o, col=up?"#22c55e":"#f43f5e";
+      ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(x,y(c.h));ctx.lineTo(x,y(c.l));ctx.stroke();
+      ctx.fillRect(x-colW*0.28,y(Math.max(c.o,c.c)),colW*0.56,
+                   Math.max(3,Math.abs(y(c.o)-y(c.c))));
+      ctx.fillStyle=c.delta>=0?"#22c55e":"#f43f5e";ctx.font="bold 11px system-ui";
+      ctx.fillText("Δ "+fmt(c.delta,1),i*colW+4,H-4);
+    });
+  } else {
   // footprint candles
   candles.forEach(([start,c],i)=>{
     const x=i*colW+4,w=colW-10;
@@ -471,6 +516,14 @@ function renderChart(){
     ctx.fillText(new Date(start*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),
                  x+4,12);
   });
+  }
+  // CVD strip
+  ctx.strokeStyle="#f59e0b";ctx.lineWidth=2;ctx.beginPath();
+  let cum=0;const maxCum=Math.max(1,...candles.map(([,c])=>Math.abs(cum+=c.delta)));cum=0;
+  candles.forEach(([,c],i)=>{cum+=c.delta;const yy=H-34-(cum/maxCum)*26;
+    i?ctx.lineTo(i*colW+colW/2,yy):ctx.moveTo(colW/2,yy);});
+  ctx.stroke();ctx.fillStyle="#f59e0b";ctx.font="bold 10px system-ui";
+  ctx.fillText("CVD",4,H-40);
   // volume profile
   for(const r of ps.rows){
     const w=(r.vol/ps.maxVol)*(profW-8), yy=y(r.p)-rowH/2;
@@ -478,11 +531,31 @@ function renderChart(){
     ctx.fillRect(chartW+4,yy,w,rowH-1);
   }
 }
-function render(){ renderStats(); renderDom(); renderChart(); }
+function render(){ renderStats(); renderDom(); renderChart();
+  const ts=$("tapeStrip");
+  if(ts&&S.large.length) ts.innerHTML="Tape · lệnh lớn gần nhất: "+
+    S.large.slice(-6).reverse().map(t=>
+    `<b style="color:${t.side==="buy"?"#22c55e":"#f43f5e"}">${t.side==="buy"?"BUY":"SELL"} ${fmt(t.qty,1)} @ ${fmtP(t.price)}</b>`
+    ).join(" · ")+" · Phím tắt: 1/2/3 đổi chart, I = Indicators";
+}
 setInterval(render,300);
 window.addEventListener("resize",renderChart);
 
-$("btnDemo").onclick=()=>setMode("demo");
+$("btnDemo").onclick=()=>
+document.querySelectorAll("[data-chartmode]").forEach(b=>{
+  b.onclick=()=>{S.chartMode=b.dataset.chartmode;
+    document.querySelectorAll("[data-chartmode]")
+      .forEach(x=>x.classList.toggle("active",x===b));renderChart();};
+});
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT")return;
+  const modes=["heatmap","footprint","candles"];
+  if(["1","2","3"].includes(e.key))
+    document.querySelector(`[data-chartmode="${modes[+e.key-1]}"]`)?.click();
+  if(e.key.toLowerCase()==="i")$("btnIndicators").click();
+});
+
+setMode("demo");
 $("btnLive").onclick=()=>setMode("live");
 $("btnBridge").onclick=()=>setMode("bridge");
 $("symbol").onchange=e=>{S.symbol=e.target.value;setMode(S.mode);};

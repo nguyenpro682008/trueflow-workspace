@@ -28,3 +28,20 @@ Chỉ ghi lại cấu trúc/ý tưởng bố cục để tự dựng giao diện
 4. Chart orderflow trung tâm, DOM/volume profile/plan bên phải.
 5. Modal Indicators với công tắc bật/tắt từng lớp.
 6. Thanh Replay dưới chart (play/tốc độ/trượt thời gian).
+
+## Chart mã nguồn mở trên GitHub (tham khảo 2026-12-22)
+- 11charts/11charts-app: footprint, delta clusters, CVD, volume profile,
+  TPO, DOM ladder, big trades; ghi tape ra đĩa để replay phiên đã xem.
+- Azhagesan-dev/OrderFlowMap (MIT): heatmap kiểu Bookmap trong trình duyệt,
+  trade bubbles, DOM, volume profile, CVD, phát hiện liquidity wall.
+- ianfigueroa/TapeFlow: tape + whale highlighting, footprint heatmap,
+  DOM imbalance, CVD overlay, POC, cảnh báo spoofing/wall, paper trading.
+- dylanpersonguy/OpenCharts: terminal trong trình duyệt trên Lightweight
+  Charts — drawing tools, indicators, session replay, watchlist, DOM,
+  order ticket, paper trading.
+- tradingview/lightweight-charts: thư viện chart HTML5 nhỏ/nhanh
+  (cân nhắc dùng khi cần chart nến mượt; hiện tại tự vẽ canvas).
+
+Áp dụng vào UI v4: nền heatmap thanh khoản + nhãn liquidity wall,
+bong bóng lệnh lớn, dải CVD, tape strip, 3 chế độ chart
+(Heatmap/Footprint/Nến, phím 1/2/3), phím I mở Indicators.

@@ -29,6 +29,9 @@ NQ/ES), Replay, Backtest, Nhật ký. Kiến trúc chi tiết: `CORE.md`.
       Bản macOS của OpenMarket không cần thêm (cùng lõi Electron/UI web).
 - [x] Sườn UI v3: thanh phiên Asia/London/NY/Daily, toolbar vẽ bên trái,
       modal Indicators (10 lớp bật/tắt, lưu local), thanh Replay demo.
+- [x] Sườn UI v4: nền heatmap thanh khoản + liquidity wall, bong bóng
+      lệnh lớn, dải CVD, tape strip, 3 chế độ chart (phím 1/2/3, I).
+      Tham khảo chart mã nguồn mở GitHub, ghi trong `UI-REFERENCE.md`.
 - [x] `VIDEO-6-BUOC.md`: phân tích video hướng dẫn 68s (6 bước + kinh tế
       của data: Rithmic trial, Quantower FREE, crypto proxy, option API).
 - [x] 3 bản giao diện để chủ dự án lựa chọn trong `ui-variants/`:
@@ -60,3 +63,5 @@ NQ/ES), Replay, Backtest, Nhật ký. Kiến trúc chi tiết: `CORE.md`.
 - 2026-12-22: REA phân tích OpenMarket + TradingView; dựng sườn UI v3.
 - 2026-12-22: Dựng 3 bản giao diện A/B/C trong `ui-variants/` để lựa chọn.
 - 2026-12-22: Lưu phân tích video 6 bước vào `VIDEO-6-BUOC.md`.
+- 2026-12-22: Bỏ hướng DeepSeek (lỗi toolCallId), tiếp tục tại Muse;
+  dựng sườn UI v4 theo chart mã nguồn mở trên GitHub.
