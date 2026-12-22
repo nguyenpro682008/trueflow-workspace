@@ -29,6 +29,8 @@ NQ/ES), Replay, Backtest, Nhật ký. Kiến trúc chi tiết: `CORE.md`.
       Bản macOS của OpenMarket không cần thêm (cùng lõi Electron/UI web).
 - [x] Sườn UI v3: thanh phiên Asia/London/NY/Daily, toolbar vẽ bên trái,
       modal Indicators (10 lớp bật/tắt, lưu local), thanh Replay demo.
+- [x] `VIDEO-6-BUOC.md`: phân tích video hướng dẫn 68s (6 bước + kinh tế
+      của data: Rithmic trial, Quantower FREE, crypto proxy, option API).
 - [x] 3 bản giao diện để chủ dự án lựa chọn trong `ui-variants/`:
       A Heatmap Terminal, B Modern Minimal, C Workspace Grid
       (tham khảo phong cách chart trading trên GitHub).
@@ -57,3 +59,4 @@ NQ/ES), Replay, Backtest, Nhật ký. Kiến trúc chi tiết: `CORE.md`.
   làm việc tiếp bằng bất kỳ AI nào.
 - 2026-12-22: REA phân tích OpenMarket + TradingView; dựng sườn UI v3.
 - 2026-12-22: Dựng 3 bản giao diện A/B/C trong `ui-variants/` để lựa chọn.
+- 2026-12-22: Lưu phân tích video 6 bước vào `VIDEO-6-BUOC.md`.
