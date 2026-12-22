@@ -1,0 +1,48 @@
+# STATUS.md — Trạng thái dự án
+
+Cập nhật lần cuối: 2026-12-22
+
+## Mục tiêu
+Workspace trading nội bộ gồm: Tổng quan thị trường, Orderflow (footprint /
+volume profile / DOM), Option Terminal (gamma levels QQQ/SPY chiếu sang
+NQ/ES), Replay, Backtest, Nhật ký. Kiến trúc chi tiết: `CORE.md`.
+
+## Đã xong
+- [x] Cài REA 7.2.0 (morluto/rea) để tham khảo cấu trúc app mẫu khi cần
+      (máy của Muse: `~/.local/bin/rea`, mã nguồn `~/workspace/tools/rea`;
+      decompiler Hopper/Ghidra/IDA/JADX chưa cấu hình).
+- [x] MVP Orderflow: footprint bid×ask, imbalance ≥3:1, delta/CVD,
+      volume profile POC/VAH/VAL, DOM Level 2, large trades, orderflow plan.
+- [x] 3 nguồn data: Demo (mô phỏng), Live Binance (public, crypto),
+      Bridge localhost (futures qua indicator).
+- [x] Bridge localhost `bridge/server.mjs` (POST /ingest → SSE /events),
+      đã test nhận trade mẫu thành công.
+- [x] Skeleton indicator Quantower C# (`quantower/`) đẩy trade/depth về bridge.
+- [x] Preset tick futures: NQ/MNQ/ES/MES 0.25, CL 0.01, GC 0.10.
+- [x] Workspace v2 — 4 tab: Tổng quan / Orderflow / Option Terminal
+      (trade plan gamma, GEX strike profile, term structure, net drift) /
+      Nhật ký (localStorage, win rate, PnL).
+- [x] `CORE.md`: bản đồ module + lộ trình rút ra từ video thứ hai.
+
+## Đang chờ / chưa làm
+- [ ] Data futures thật: cần Quantower + tài khoản Rithmic của chủ dự án;
+      nối event thật vào skeleton C# theo phiên bản Quantower đang dùng.
+- [ ] Data options thật: cần API key (Unusual Whales / Quanted Options…);
+      thay `genOptions()` trong `index.html` bằng API thật.
+- [ ] Thẻ thị trường Tổng quan + Option Terminal hiện là **demo data**.
+- [ ] Lưu trữ phiên (SQLite) → Replay + heatmap lịch sử kiểu Bookmap.
+- [ ] Gamma mapping QQQ→NQ, SPY→ES; trade plan tự động theo mức gamma.
+- [ ] Backtest / option calculator; thư viện indicator; extension TradingView.
+
+## Bước tiếp theo (chủ dự án chọn 1)
+1. Nối data thật Quantower/Rithmic + options API, hoặc
+2. Làm Replay + heatmap lịch sử trước, hoặc
+3. Làm gamma mapping QQQ→NQ, SPY→ES.
+
+## Nhật ký thay đổi
+- 2026-12-22: Khởi tạo dự án. MVP orderflow + bridge + indicator skeleton.
+- 2026-12-22: Thêm preset tick futures, test lại bridge với trade NQ mẫu.
+- 2026-12-22: Phân tích video workspace đầy đủ → `CORE.md`; nâng cấp
+  workspace v2 (Tổng quan / Option Terminal / Nhật ký).
+- 2026-12-22: Thêm `AGENTS.md` + `STATUS.md`, đưa dự án lên GitHub để
+  làm việc tiếp bằng bất kỳ AI nào.

@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrueFlow Workspace — Orderflow · Option Terminal</title>
+<style>
+  :root{
+    --bg:#07090d; --panel:#0d1117; --panel2:#11161f; --line:#1c2431;
+    --text:#dbe4f0; --muted:#7d8aa0; --green:#22c55e; --red:#f43f5e;
+    --blue:#38bdf8; --amber:#f59e0b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font:14px/1.45 -apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+  header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+    padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+  header h1{font-size:16px;margin:0 8px 0 0;letter-spacing:.02em}
+  header h1 span{color:var(--green)}
+  select,button{background:var(--panel2);color:var(--text);border:1px solid var(--line);
+    border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer}
+  button.active{border-color:var(--green);color:var(--green)}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--amber);display:inline-block}
+  .dot.live{background:var(--green)} .dot.err{background:var(--red)}
+  #status{color:var(--muted);font-size:13px}
+  #price{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+  main{display:grid;grid-template-columns:250px 1fr 280px;gap:10px;padding:10px;
+    height:calc(100vh - 57px)}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:12px;overflow:auto}
+  section h2{font-size:12px;text-transform:uppercase;letter-spacing:.12em;
+    color:var(--muted);margin:0 0 10px}
+  .stat{display:flex;justify-content:space-between;padding:5px 0;
+    border-bottom:1px dashed var(--line);font-variant-numeric:tabular-nums}
+  .stat b{font-weight:600}
+  .pos{color:var(--green)} .neg{color:var(--red)}
+  #plan{white-space:pre-wrap;font-size:13px;color:var(--text);
+    background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px}
+  #chartWrap{position:relative;min-height:420px}
+  canvas{width:100%;height:100%;display:block}
+  .domRow{display:grid;grid-template-columns:1fr 74px 1fr;gap:6px;align-items:center;
+    padding:2px 0;font-variant-numeric:tabular-nums;font-size:12.5px}
+  .bar{height:14px;border-radius:3px;min-width:2px}
+  .bidBar{background:rgba(34,197,94,.55);justify-self:end}
+  .askBar{background:rgba(244,63,94,.55)}
+  .domPrice{text-align:center;color:var(--muted)}
+  .domPrice.last{color:#fff;font-weight:700}
+  .trade{font-size:12.5px;padding:3px 0;border-bottom:1px dashed var(--line);
+    font-variant-numeric:tabular-nums}
+  nav{display:flex;gap:8px;padding:8px 14px 0;background:var(--panel);
+    border-bottom:1px solid var(--line)}
+  nav button{border-bottom:none;border-radius:8px 8px 0 0}
+  nav button.active{color:var(--green);border-color:var(--green)}
+  .view{display:none;padding:10px}
+  .view.active{display:block}
+  main.view.active{display:grid}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .card .sym{color:var(--muted);font-size:12px;letter-spacing:.1em}
+  .card .px{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .grid3{display:grid;grid-template-columns:340px 1fr 1fr;gap:10px}
+  .level{display:flex;justify-content:space-between;padding:6px 0;
+    border-bottom:1px dashed var(--line);font-variant-numeric:tabular-nums}
+  .gexRow{display:grid;grid-template-columns:52px 1fr 64px;gap:8px;align-items:center;
+    font-size:12.5px;padding:2px 0;font-variant-numeric:tabular-nums}
+  .gexBar{height:13px;border-radius:3px}
+  .miniCanvas{width:100%;height:190px}
+  input{background:var(--panel2);color:var(--text);border:1px solid var(--line);
+    border-radius:8px;padding:6px 10px;font:inherit}
+  .demoTag{color:var(--amber);font-size:12px}
+  @media (max-width:980px){main{grid-template-columns:1fr;height:auto}
+    #chartWrap{height:520px}.grid2,.grid3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>TRUE<span>FLOW</span> WORKSPACE</h1>
+  <select id="symbol">
+    <optgroup label="Crypto (Binance)">
+      <option>BTCUSDT</option><option>ETHUSDT</option>
+      <option>SOLUSDT</option><option>BNBUSDT</option>
+    </optgroup>
+    <optgroup label="Futures (Bridge / Rithmic)">
+      <option>NQ</option><option>MNQ</option><option>ES</option>
+      <option>MES</option><option>CL</option><option>GC</option>
+    </optgroup>
+  </select>
+  <select id="tf">
+    <option value="60">Footprint 1m</option>
+    <option value="300">Footprint 5m</option>
+    <option value="900">Footprint 15m</option>
+  </select>
+  <button id="btnDemo" class="active">Demo</button>
+  <button id="btnLive">Live Binance</button>
+  <button id="btnBridge">Bridge localhost</button>
+  <span class="dot" id="dot"></span><span id="status">Demo data</span>
+  <span style="flex:1"></span><span id="price">—</span>
+</header>
+<nav>
+  <button data-view="dashboard">Tổng quan</button>
+  <button data-view="orderflow" class="active">Orderflow</button>
+  <button data-view="options">Option Terminal</button>
+  <button data-view="journal">Nhật ký</button>
+</nav>
+
+<div class="view" id="view-dashboard">
+  <div class="cards" id="marketCards"></div>
+  <div class="grid2">
+    <section><h2>Thiên hướng phiên</h2><div id="biasBox"></div></section>
+    <section><h2>Mức then chốt (từ Orderflow)</h2><div id="keyLevels"></div></section>
+  </div>
+  <p class="demoTag">Thẻ thị trường đang là dữ liệu demo — sẽ thay bằng data thật khi nối Rithmic/API options.</p>
+</div>
+
+<div class="view" id="view-options">
+  <div style="margin-bottom:10px">
+    <select id="optSymbol"><option>QQQ</option><option>SPY</option><option>SPX</option></select>
+    <span class="demoTag">Demo — chờ API options của bạn để có GEX/flow thật</span>
+  </div>
+  <div class="grid3">
+    <section><h2>Trade Plan — mức gamma</h2><div id="optLevels"></div>
+      <h2 style="margin-top:14px">Kịch bản</h2><div id="optPlan"></div></section>
+    <section><h2>Strike Profile (GEX theo strike)</h2><div id="gexProfile"></div></section>
+    <section><h2>Term Structure (IV theo kỳ hạn)</h2>
+      <canvas class="miniCanvas" id="termCanvas"></canvas>
+      <h2 style="margin-top:10px">Net Drift (dòng tiền option tích lũy)</h2>
+      <canvas class="miniCanvas" id="driftCanvas"></canvas></section>
+  </div>
+</div>
+
+<div class="view" id="view-journal">
+  <section>
+    <h2>Nhật ký giao dịch (lưu trên máy này)</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <input id="jSymbol" placeholder="Symbol (NQ)" size="10">
+      <select id="jSide"><option>Long</option><option>Short</option></select>
+      <input id="jPnl" placeholder="PnL ($)" size="10" type="number" step="any">
+      <input id="jNote" placeholder="Lý do vào lệnh / bài học" size="34">
+      <button id="jAdd">Thêm lệnh</button>
+    </div>
+    <div id="jStats"></div>
+    <div id="jList" style="margin-top:10px"></div>
+  </section>
+</div>
+
+<main class="view active" id="view-orderflow">
+  <section>
+    <h2>Orderflow plan</h2>
+    <div id="stats"></div>
+    <h2 style="margin-top:16px">Nhận định tự động</h2>
+    <div id="plan">Đang gom dữ liệu…</div>
+    <h2 style="margin-top:16px">Large trades</h2>
+    <div id="large"></div>
+  </section>
+
+  <section id="chartWrap">
+    <h2>Footprint (bid × ask) · Volume profile bên phải</h2>
+    <canvas id="chart"></canvas>
+  </section>
+
+  <section>
+    <h2>DOM / Heatmap (Level 2)</h2>
+    <div id="dom"></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const fmt = (n,d=1)=>Number(n).toLocaleString("en-US",
+  {minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtP = n => fmt(n, S.tick>=1?1:S.tick>=0.1?2:S.tick>=0.01?2:4);
+
+const S = {
+  mode:"demo", symbol:"BTCUSDT", tf:60, tick:5,
+  price:0, candles:new Map(), // startSec -> {o,h,l,c,levels:Map<price,{bid,ask}>,delta,vol}
+  profile:new Map(),          // price -> {bid,ask}
+  bids:[], asks:[], cvd:0, trades:0, large:[],
+  ws:null, timer:null, sse:null, demoPrice:97500,
+};
+const TICKS={BTCUSDT:5,ETHUSDT:0.5,SOLUSDT:0.05,BNBUSDT:0.1,
+  NQ:0.25,MNQ:0.25,ES:0.25,MES:0.25,CL:0.01,GC:0.10};
+const START ={BTCUSDT:97500,ETHUSDT:3400,SOLUSDT:210,BNBUSDT:690,
+  NQ:21000,MNQ:21000,ES:6000,MES:6000,CL:70,GC:2600};
+const FUTURES=new Set(["NQ","MNQ","ES","MES","CL","GC"]);
+
+function bucket(p){ const b=Math.round(p/S.tick)*S.tick;
+  return Math.round(b*10000)/10000; } // avoid 21000.250000001-style float keys
+function candleStart(ts){ return Math.floor(ts/1000/S.tf)*S.tf; }
+
+function onTrade(price,qty,isSellAggressor,ts=Date.now()){
+  // isSellAggressor=true  -> market sell hitting bid  -> bid volume
+  // isSellAggressor=false -> market buy lifting ask   -> ask volume
+  S.price=price; S.trades++;
+  const lvl=bucket(price), start=candleStart(ts);
+  let c=S.candles.get(start);
+  if(!c){ c={o:price,h:price,l:price,c:price,levels:new Map(),delta:0,vol:0};
+          S.candles.set(start,c);
+          if(S.candles.size>40) S.candles.delete([...S.candles.keys()][0]); }
+  c.h=Math.max(c.h,price); c.l=Math.min(c.l,price); c.c=price;
+  let L=c.levels.get(lvl); if(!L){L={bid:0,ask:0};c.levels.set(lvl,L);}
+  let P=S.profile.get(lvl); if(!P){P={bid:0,ask:0};S.profile.set(lvl,P);}
+  if(isSellAggressor){ L.bid+=qty; P.bid+=qty; c.delta-=qty; S.cvd-=qty; }
+  else               { L.ask+=qty; P.ask+=qty; c.delta+=qty; S.cvd+=qty; }
+  c.vol+=qty;
+  if(qty*price>=50000){ S.large.unshift({price,qty,sell:isSellAggressor,
+    t:new Date(ts).toLocaleTimeString()}); S.large=S.large.slice(0,8); }
+}
+function onDepth(bids,asks){ S.bids=bids; S.asks=asks; }
+
+/* ---------- sources ---------- */
+function stopAll(){
+  if(S.ws){S.ws.close();S.ws=null;}
+  if(S.timer){clearInterval(S.timer);S.timer=null;}
+  if(S.sse){S.sse.close();S.sse=null;}
+}
+function reset(){
+  S.candles.clear();S.profile.clear();S.cvd=0;S.trades=0;S.large=[];
+  S.bids=[];S.asks=[];S.tick=TICKS[S.symbol]||1;
+  S.demoPrice=START[S.symbol]||100; S.price=S.demoPrice;
+}
+function setMode(mode){
+  stopAll(); reset(); S.mode=mode;
+  for(const [id,m] of [["btnDemo","demo"],["btnLive","live"],["btnBridge","bridge"]])
+    $(id).classList.toggle("active",m===mode);
+  if(mode==="demo") startDemo();
+  if(mode==="live") startBinance();
+  if(mode==="bridge") startBridge();
+}
+function setStatus(text,cls=""){ $("status").textContent=text;
+  $("dot").className="dot "+cls; }
+
+function startDemo(){
+  setStatus("Demo data (mô phỏng)");
+  // seed ~25 minutes of history so footprint/profile are readable immediately
+  const now=Date.now();
+  for(let i=1500;i>0;i--){
+    S.demoPrice*=1+(Math.random()-0.495)*0.0006;
+    onTrade(S.demoPrice,Math.random()*1.4,Math.random()<0.5,now-i*1000);
+  }
+  S.timer=setInterval(()=>{
+    for(let i=0;i<6;i++){
+      S.demoPrice*=1+(Math.random()-0.49)*0.00045;
+      onTrade(S.demoPrice,Math.random()*1.6,Math.random()<0.5);
+    }
+    const b=[],a=[];
+    for(let i=1;i<=14;i++){
+      b.push([bucket(S.demoPrice-i*S.tick),Math.random()*8*(i===4?4:1)]);
+      a.push([bucket(S.demoPrice+i*S.tick),Math.random()*8*(i===6?4:1)]);
+    }
+    onDepth(b,a);
+  },250);
+}
+function startBinance(){
+  if(FUTURES.has(S.symbol)){ // futures have no Binance feed — they come via the bridge
+    setStatus(S.symbol+" là futures — dùng Bridge localhost (Quantower/Rithmic), hoặc Demo để xem thử","err");
+    return;
+  }
+  const s=S.symbol.toLowerCase();
+  setStatus("Đang nối Binance…");
+  const url=`wss://stream.binance.com:9443/stream?streams=${s}@aggTrade/${s}@depth20@100ms`;
+  S.ws=new WebSocket(url);
+  S.ws.onopen=()=>setStatus("Live Binance · "+S.symbol,"live");
+  S.ws.onerror=()=>setStatus("Binance lỗi/không truy cập được — thử Demo","err");
+  S.ws.onclose=()=>{ if(S.mode==="live") setStatus("Binance đã ngắt","err"); };
+  S.ws.onmessage=ev=>{
+    const m=JSON.parse(ev.data), d=m.data||m;
+    if(m.stream&&m.stream.includes("aggTrade"))
+      onTrade(+d.p,+d.q,d.m===true,d.T);       // m=true: buyer is maker => sell aggressor
+    else if(d.bids&&d.asks)
+      onDepth(d.bids.map(x=>[+x[0],+x[1]]),d.asks.map(x=>[+x[0],+x[1]]));
+  };
+}
+function startBridge(){
+  // Local bridge (bridge/server.mjs): indicator Quantower/Rithmic POSTs trades/depth,
+  // bridge forwards them here over Server-Sent Events.
+  setStatus("Đang nối bridge localhost:8787…");
+  S.sse=new EventSource("http://localhost:8787/events");
+  S.sse.onopen=()=>setStatus("Bridge localhost · chờ indicator đẩy data","live");
+  S.sse.onerror=()=>setStatus("Chưa thấy bridge — chạy: node bridge/server.mjs","err");
+  S.sse.onmessage=ev=>{
+    const d=JSON.parse(ev.data);
+    if(d.type==="trade") onTrade(+d.price,+d.qty,d.side==="sell",d.ts||Date.now());
+    if(d.type==="depth") onDepth(d.bids||[],d.asks||[]);
+  };
+}
+
+/* ---------- analytics ---------- */
+function profileStats(){
+  const rows=[...S.profile.entries()].map(([p,v])=>({p,vol:v.bid+v.ask,...v}))
+    .sort((a,b)=>a.p-b.p);
+  if(!rows.length) return null;
+  const total=rows.reduce((s,r)=>s+r.vol,0);
+  const poc=rows.reduce((m,r)=>r.vol>m.vol?r:m,rows[0]);
+  // value area: expand from POC until 70% of volume
+  let lo=rows.indexOf(poc),hi=lo,acc=poc.vol;
+  while(acc<total*0.7&&(lo>0||hi<rows.length-1)){
+    const down=lo>0?rows[lo-1].vol:-1, up=hi<rows.length-1?rows[hi+1].vol:-1;
+    if(up>=down){hi++;acc+=rows[hi].vol;}else{lo--;acc+=rows[lo].vol;}
+  }
+  return {rows,total,poc:poc.p,vah:rows[hi].p,val:rows[lo].p,
+          maxVol:Math.max(...rows.map(r=>r.vol))};
+}
+function lastCandle(){
+  const keys=[...S.candles.keys()]; if(!keys.length)return null;
+  return S.candles.get(keys[keys.length-1]);
+}
+
+/* ---------- rendering ---------- */
+function renderStats(){
+  const ps=profileStats(), c=lastCandle();
+  $("price").textContent=S.price?fmtP(S.price):"—";
+  if(!ps||!c) return;
+  const imb=[...c.levels.entries()].filter(([,v])=>
+    (v.ask>3*Math.max(v.bid,0.01)&&v.ask>1)||(v.bid>3*Math.max(v.ask,0.01)&&v.bid>1)).length;
+  const rows=[
+    ["Delta (nến hiện tại)",fmt(c.delta,2),c.delta>=0?"pos":"neg"],
+    ["CVD (phiên)",fmt(S.cvd,2),S.cvd>=0?"pos":"neg"],
+    ["Volume nến",fmt(c.vol,2),""],
+    ["POC",fmtP(ps.poc),""],
+    ["VAH / VAL",fmtP(ps.vah)+" / "+fmtP(ps.val),""],
+    ["Imbalance ≥3:1",imb+" mức",""],
+    ["Trades đã nhận",S.trades.toLocaleString(),""],
+  ];
+  $("stats").innerHTML=rows.map(([k,v,cls])=>
+    `<div class="stat"><span>${k}</span><b class="${cls}">${v}</b></div>`).join("");
+  const bias=c.delta>0&&S.cvd>0?"Người mua chủ động chiếm ưu thế (delta & CVD cùng dương)."
+    :c.delta<0&&S.cvd<0?"Người bán chủ động chiếm ưu thế (delta & CVD cùng âm)."
+    :"Delta và CVD trái chiều — thị trường đang giằng co / hấp thụ.";
+  const loc=S.price>ps.vah?"Giá đang trên VAH (ngoài vùng giá trị phía trên)."
+    :S.price<ps.val?"Giá đang dưới VAL (ngoài vùng giá trị phía dưới)."
+    :"Giá đang trong vùng giá trị (VAL–VAH), POC là nam châm thanh khoản.";
+  $("plan").textContent=
+`• ${bias}
+• ${loc}
+• Mức cần theo dõi: POC ${fmtP(ps.poc)} · VAH ${fmtP(ps.vah)} · VAL ${fmtP(ps.val)}
+• ${imb} mức imbalance trong nến hiện tại — xem ô viền sáng trên footprint.
+(Tham khảo cấu trúc thị trường, không phải khuyến nghị đầu tư.)`;
+  $("large").innerHTML=S.large.map(t=>
+    `<div class="trade"><span class="${t.sell?"neg":"pos"}">${t.sell?"SELL":"BUY "}</span>
+     ${fmt(t.qty,3)} @ ${fmtP(t.price)} <span style="color:var(--muted)">${t.t}</span></div>`
+  ).join("")||'<div class="trade">Chưa có lệnh lớn</div>';
+}
+function renderDom(){
+  const max=Math.max(0.001,...S.bids.map(x=>x[1]),...S.asks.map(x=>x[1]));
+  const row=(p,q,side)=>`<div class="domRow">
+    ${side==="bid"?`<div class="bar bidBar" style="width:${q/max*100}%"></div>`
+                  :`<div style="text-align:right">${fmt(q,2)}</div>`}
+    <div class="domPrice ${Math.abs(p-S.price)<=S.tick?"last":""}">${fmtP(p)}</div>
+    ${side==="ask"?`<div class="bar askBar" style="width:${q/max*100}%"></div>`
+                  :`<div>${fmt(q,2)}</div>`}</div>`;
+  $("dom").innerHTML=
+    [...S.asks].slice(0,14).reverse().map(([p,q])=>row(p,q,"ask")).join("")+
+    `<div style="text-align:center;padding:4px;color:var(--muted)">— ${fmtP(S.price)} —</div>`+
+    S.bids.slice(0,14).map(([p,q])=>row(p,q,"bid")).join("");
+}
+function renderChart(){
+  const cv=$("chart"),wrap=$("chartWrap");
+  if(wrap.clientWidth<80) return; // orderflow view hidden
+  const W=wrap.clientWidth-24,H=Math.max(420,wrap.clientHeight-60);
+  const dpr=window.devicePixelRatio||1;
+  if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+"px";}
+  const ctx=cv.getContext("2d"); ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,W,H);
+  const ps=profileStats(); if(!ps)return;
+  const candles=[...S.candles.entries()].slice(-7);
+  const prices=ps.rows.map(r=>r.p);
+  const minP=Math.min(...prices),maxP=Math.max(...prices);
+  const pad=(maxP-minP)*0.06||S.tick*4;
+  const y=p=>H-((p-(minP-pad))/((maxP+pad)-(minP-pad)))*H;
+  const rowH=Math.max(13,Math.abs(y(minP+S.tick)-y(minP)));
+  const profW=110, chartW=W-profW-56, colW=chartW/Math.max(candles.length,1);
+
+  // grid + price axis + POC/VA lines
+  ctx.font="11px system-ui"; 
+  for(const r of ps.rows){
+    ctx.strokeStyle="rgba(125,138,160,.08)";
+    ctx.beginPath();ctx.moveTo(0,y(r.p));ctx.lineTo(chartW,y(r.p));ctx.stroke();
+    ctx.fillStyle="#7d8aa0";ctx.fillText(fmtP(r.p),chartW+profW+6,y(r.p)+3);
+  }
+  for(const [p,col,label] of [[ps.poc,"#f59e0b","POC"],[ps.vah,"#38bdf8","VAH"],[ps.val,"#38bdf8","VAL"]]){
+    ctx.strokeStyle=col;ctx.setLineDash([5,4]);
+    ctx.beginPath();ctx.moveTo(0,y(p));ctx.lineTo(chartW+profW,y(p));ctx.stroke();
+    ctx.setLineDash([]);ctx.fillStyle=col;ctx.fillText(label,4,y(p)-4);
+  }
+  // footprint candles
+  candles.forEach(([start,c],i)=>{
+    const x=i*colW+4,w=colW-10;
+    const maxCell=Math.max(0.001,...[...c.levels.values()].map(v=>v.bid+v.ask));
+    for(const [p,v] of c.levels){
+      const yy=y(p)-rowH/2, intensity=(v.bid+v.ask)/maxCell;
+      const buyDom=v.ask>=v.bid;
+      ctx.fillStyle=buyDom?`rgba(34,197,94,${0.12+intensity*0.5})`
+                          :`rgba(244,63,94,${0.12+intensity*0.5})`;
+      ctx.fillRect(x,yy,w,rowH-1);
+      const imb=(v.ask>3*Math.max(v.bid,0.01)&&v.ask>1)||
+                (v.bid>3*Math.max(v.ask,0.01)&&v.bid>1);
+      if(imb){ctx.strokeStyle="#facc15";ctx.strokeRect(x+.5,yy+.5,w-1,rowH-2);}
+      if(w>64&&rowH>=13){
+        ctx.fillStyle="#e5edf7";ctx.font="10.5px system-ui";
+        ctx.fillText(`${fmt(v.bid,1)} × ${fmt(v.ask,1)}`,x+5,yy+rowH-4);
+      }
+    }
+    // candle outline + delta footer
+    ctx.strokeStyle=c.c>=c.o?"#22c55e":"#f43f5e";
+    ctx.strokeRect(x+.5,y(c.h)+.5,w-1,Math.max(2,y(c.l)-y(c.h)-1));
+    ctx.fillStyle=c.delta>=0?"#22c55e":"#f43f5e";ctx.font="bold 11px system-ui";
+    ctx.fillText("Δ "+fmt(c.delta,1),x+4,H-4);
+    ctx.fillStyle="#7d8aa0";ctx.font="10px system-ui";
+    ctx.fillText(new Date(start*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),
+                 x+4,12);
+  });
+  // volume profile
+  for(const r of ps.rows){
+    const w=(r.vol/ps.maxVol)*(profW-8), yy=y(r.p)-rowH/2;
+    ctx.fillStyle=r.p===ps.poc?"rgba(245,158,11,.85)":"rgba(56,189,248,.45)";
+    ctx.fillRect(chartW+4,yy,w,rowH-1);
+  }
+}
+function render(){ renderStats(); renderDom(); renderChart(); }
+setInterval(render,300);
+window.addEventListener("resize",renderChart);
+
+$("btnDemo").onclick=()=>setMode("demo");
+$("btnLive").onclick=()=>setMode("live");
+$("btnBridge").onclick=()=>setMode("bridge");
+$("symbol").onchange=e=>{S.symbol=e.target.value;setMode(S.mode);};
+$("tf").onchange=e=>{S.tf=+e.target.value;setMode(S.mode);};
+
+/* ---------- workspace: dashboard / options / journal ---------- */
+document.querySelectorAll("nav button").forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));
+    document.querySelectorAll(".view").forEach(v=>
+      v.classList.toggle("active",v.id==="view-"+b.dataset.view));
+    if(b.dataset.view==="options") renderOptions();
+    if(b.dataset.view==="dashboard") renderDashboard();
+    render();
+  };
+});
+
+const MKT={NQ:26790,ES:7074,QQQ:645.7,SPY:700.3,VIX:14.8};
+const MKT0={...MKT};
+function renderDashboard(){
+  $("marketCards").innerHTML=Object.entries(MKT).map(([s,p])=>{
+    const chg=(p/MKT0[s]-1)*100;
+    return `<div class="card"><div class="sym">${s}</div>
+      <div class="px">${fmt(p,p>100?2:2)}</div>
+      <div class="${chg>=0?"pos":"neg"}">${chg>=0?"+":""}${fmt(chg,2)}% phiên (demo)</div></div>`;
+  }).join("");
+  const c=lastCandle(), ps=profileStats();
+  const bias=!c?"Đang gom dữ liệu…"
+    :S.cvd>0&&c.delta>0?"Tăng — delta & CVD cùng dương, ưu tiên mua tại vùng hỗ trợ/POC."
+    :S.cvd<0&&c.delta<0?"Giảm — delta & CVD cùng âm, ưu tiên bán tại vùng kháng cự/POC."
+    :"Trung lập — delta/CVD trái chiều, chờ xác nhận tại VAH/VAL.";
+  $("biasBox").innerHTML=`<div style="font-size:17px;font-weight:600">${bias}</div>
+    <p style="color:var(--muted)">Kế hoạch dựa trên cấu trúc orderflow hiện tại,
+    không phải khuyến nghị đầu tư.</p>`;
+  $("keyLevels").innerHTML=ps?[
+    ["Symbol đang xem",S.symbol],["Giá hiện tại",fmtP(S.price)],
+    ["POC",fmtP(ps.poc)],["VAH",fmtP(ps.vah)],["VAL",fmtP(ps.val)],
+    ["CVD phiên",fmt(S.cvd,2)],
+  ].map(([k,v])=>`<div class="level"><span>${k}</span><b>${v}</b></div>`).join("")
+  :"Chưa có dữ liệu — mở tab Orderflow để gom data.";
+}
+setInterval(()=>{ for(const s in MKT) MKT[s]*=1+(Math.random()-0.495)*0.0004;
+  if($("view-dashboard").classList.contains("active")) renderDashboard(); },1500);
+
+/* Options demo model: deterministic-ish gamma structure around spot.
+   Replace genOptions() with your options API (GEX by strike, IV term, flow). */
+function genOptions(sym){
+  const spot={QQQ:645.7,SPY:700.3,SPX:7074}[sym]||645.7;
+  const step=sym==="SPX"?25:5, base=Math.round(spot/step)*step;
+  const strikes=[];
+  for(let i=-8;i<=8;i++){
+    const k=base+i*step;
+    const gex=Math.exp(-Math.pow(i/4.2,2))*(i>=0?1:-0.75)*
+      (0.55+0.45*Math.abs(Math.sin(k*1.7)));
+    strikes.push({k,gex});
+  }
+  const callWall=strikes.filter(s=>s.k>spot).reduce((m,s)=>s.gex>m.gex?s:m).k;
+  const putWall =strikes.filter(s=>s.k<spot).reduce((m,s)=>s.gex<m.gex?s:m).k;
+  return {spot,strikes,callWall,putWall,
+    gammaFlip:base-step, maxPain:base, iv:18.4};
+}
+function lineChart(id,pts,color){
+  const cv=$(id); if(!cv||cv.clientWidth<50)return;
+  const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=190;
+  cv.width=W*dpr;cv.height=H*dpr;
+  const ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+  const min=Math.min(...pts),max=Math.max(...pts),pad=(max-min)*0.15||1;
+  ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();
+  pts.forEach((p,i)=>{const x=i/(pts.length-1)*(W-16)+8,
+    y=H-((p-min+pad)/((max+pad)-(min-pad)))*H;
+    i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+  ctx.stroke();
+}
+function renderOptions(){
+  const sym=$("optSymbol").value, o=genOptions(sym);
+  const rows=[["Spot",fmt(o.spot,2)],["Call Wall (kháng cự gamma)",o.callWall],
+    ["Put Wall (hỗ trợ gamma)",o.putWall],["Gamma Flip",o.gammaFlip],
+    ["Max Pain",o.maxPain],["IV ATM",fmt(o.iv,1)+"%"],
+    ["Chế độ gamma",o.spot>o.gammaFlip?"Long gamma — dao động bị kìm":"Short gamma — dao động khuếch đại"]];
+  $("optLevels").innerHTML=rows.map(([k,v])=>
+    `<div class="level"><span>${k}</span><b>${v}</b></div>`).join("");
+  $("optPlan").textContent=
+    `Trên ${o.callWall}: dealer hedge có thể đẩy giá đi xa hơn (breakout). `+
+    `Dưới ${o.putWall}: rủi ro trượt nhanh. Quanh ${o.maxPain}: giá dễ bị hút về cuối phiên. `+
+    `Chiếu sang futures: mức ${sym} này tương ứng vùng then chốt của `+
+    `${sym==="QQQ"?"NQ":sym==="SPY"||sym==="SPX"?"ES":"futures"} theo tỷ lệ spot.`;
+  const max=Math.max(...o.strikes.map(s=>Math.abs(s.gex)));
+  $("gexProfile").innerHTML=[...o.strikes].reverse().map(s=>`
+    <div class="gexRow"><span>${s.k}</span>
+      <div class="gexBar" style="width:${Math.abs(s.gex)/max*100}%;
+        background:${s.gex>=0?"rgba(34,197,94,.7)":"rgba(244,63,94,.7)"}"></div>
+      <span class="${s.gex>=0?"pos":"neg"}">${fmt(s.gex*100,0)}</span></div>`).join("");
+  lineChart("termCanvas",[24,21.5,19.8,18.9,18.4,18.1,18.3,18.8],"#38bdf8");
+  let acc=0; const drift=Array.from({length:40},()=>acc+=(Math.random()-0.46)*10);
+  lineChart("driftCanvas",drift,"#22c55e");
+}
+$("optSymbol").onchange=renderOptions;
+
+/* Journal (localStorage) */
+const JKEY="trueflow-journal";
+const loadJ=()=>{try{return JSON.parse(localStorage.getItem(JKEY))||[]}catch{return[]}};
+function renderJournal(){
+  const j=loadJ(), wins=j.filter(x=>x.pnl>0).length;
+  const total=j.reduce((s,x)=>s+x.pnl,0);
+  $("jStats").innerHTML=j.length?
+    `<div class="level"><span>Số lệnh</span><b>${j.length}</b></div>
+     <div class="level"><span>Win rate</span><b>${fmt(wins/j.length*100,0)}%</b></div>
+     <div class="level"><span>Tổng PnL</span><b class="${total>=0?"pos":"neg"}">$${fmt(total,2)}</b></div>`
+    :"Chưa có lệnh nào — thêm lệnh đầu tiên để bắt đầu kỷ luật ghi chép.";
+  $("jList").innerHTML=[...j].reverse().map(x=>
+    `<div class="trade">${x.date} · <b>${x.symbol}</b> ${x.side} ·
+     <span class="${x.pnl>=0?"pos":"neg"}">$${fmt(x.pnl,2)}</span> · ${x.note||""}</div>`).join("");
+}
+$("jAdd").onclick=()=>{
+  const j=loadJ();
+  j.push({date:new Date().toLocaleString(),symbol:$("jSymbol").value||"—",
+    side:$("jSide").value,pnl:+$("jPnl").value||0,note:$("jNote").value});
+  try{localStorage.setItem(JKEY,JSON.stringify(j));}catch{}
+  $("jPnl").value="";$("jNote").value="";renderJournal();
+};
+renderJournal();
+setMode("demo");
+</script>
+</body>
+</html>
