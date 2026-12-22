@@ -24,6 +24,11 @@ NQ/ES), Replay, Backtest, Nhật ký. Kiến trúc chi tiết: `CORE.md`.
       (trade plan gamma, GEX strike profile, term structure, net drift) /
       Nhật ký (localStorage, win rate, PnL).
 - [x] `CORE.md`: bản đồ module + lộ trình rút ra từ video thứ hai.
+- [x] Phân tích REA 2 app tham khảo chủ dự án cung cấp (OpenMarket Linux
+      .deb 0.1.11, TradingView .msix 3.5.1) → `UI-REFERENCE.md`.
+      Bản macOS của OpenMarket không cần thêm (cùng lõi Electron/UI web).
+- [x] Sườn UI v3: thanh phiên Asia/London/NY/Daily, toolbar vẽ bên trái,
+      modal Indicators (10 lớp bật/tắt, lưu local), thanh Replay demo.
 
 ## Đang chờ / chưa làm
 - [ ] Data futures thật: cần Quantower + tài khoản Rithmic của chủ dự án;
@@ -47,3 +52,4 @@ NQ/ES), Replay, Backtest, Nhật ký. Kiến trúc chi tiết: `CORE.md`.
   workspace v2 (Tổng quan / Option Terminal / Nhật ký).
 - 2026-12-22: Thêm `AGENTS.md` + `STATUS.md`, đưa dự án lên GitHub để
   làm việc tiếp bằng bất kỳ AI nào.
+- 2026-12-22: REA phân tích OpenMarket + TradingView; dựng sườn UI v3.

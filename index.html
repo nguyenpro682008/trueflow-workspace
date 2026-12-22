@@ -69,6 +69,27 @@
   input{background:var(--panel2);color:var(--text);border:1px solid var(--line);
     border-radius:8px;padding:6px 10px;font:inherit}
   .demoTag{color:var(--amber);font-size:12px}
+
+  /* UI v3 shell (OpenMarket titlebar + TradingView toolbar + TrueVision workspace) */
+  #sessionBar{display:flex;gap:6px;align-items:center;padding:6px 14px;
+    background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  #sessionBar .lbl{color:var(--muted);font-size:12px;letter-spacing:.1em}
+  #sessionBar button.active{color:var(--amber);border-color:var(--amber)}
+  #shell{display:grid;grid-template-columns:46px 1fr;min-height:0}
+  #drawBar{display:flex;flex-direction:column;gap:4px;padding:8px 5px;
+    background:var(--panel);border-right:1px solid var(--line);align-items:center}
+  #drawBar button{width:36px;height:36px;padding:0;font-size:16px}
+  #replayBar{display:flex;gap:10px;align-items:center;padding:8px 14px;
+    background:var(--panel);border-top:1px solid var(--line);flex-wrap:wrap}
+  #replayBar input[type=range]{flex:1;accent-color:var(--green)}
+  #indModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50}
+  #indModal.open{display:flex;align-items:center;justify-content:center}
+  #indBox{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    width:min(460px,92vw);max-height:84vh;overflow:auto;padding:18px}
+  .indRow{display:flex;justify-content:space-between;align-items:center;
+    padding:9px 0;border-bottom:1px dashed var(--line)}
+  .switch{width:44px;height:24px;border-radius:12px;position:relative;flex:none}
+  .switch.on{background:rgba(34,197,94,.35);border-color:var(--green)}
   @media (max-width:980px){main{grid-template-columns:1fr;height:auto}
     #chartWrap{height:520px}.grid2,.grid3{grid-template-columns:1fr}}
 </style>
@@ -103,6 +124,28 @@
   <button data-view="options">Option Terminal</button>
   <button data-view="journal">Nhật ký</button>
 </nav>
+<div id="sessionBar">
+  <span class="lbl">PHIÊN</span>
+  <button data-session="Asia">Asia</button>
+  <button data-session="London">London</button>
+  <button data-session="New York" class="active">New York</button>
+  <button data-session="Daily">Daily</button>
+  <span style="flex:1"></span>
+  <button id="btnIndicators">Indicators</button>
+  <button id="btnLayout">Layout ▦</button>
+</div>
+<div id="shell">
+  <div id="drawBar" title="Công cụ vẽ">
+    <button data-tool="cursor" class="active" title="Con trỏ">➤</button>
+    <button data-tool="trend" title="Đường xu hướng">╱</button>
+    <button data-tool="hline" title="Đường ngang">─</button>
+    <button data-tool="fib" title="Fibonacci">☰</button>
+    <button data-tool="text" title="Văn bản">T</button>
+    <button data-tool="measure" title="Đo lường">📐</button>
+    <button data-tool="magnet" title="Nam châm">🧲</button>
+    <button data-tool="trash" title="Xóa hình vẽ">🗑</button>
+  </div>
+  <div id="shellMain">
 
 <div class="view" id="view-dashboard">
   <div class="cards" id="marketCards"></div>
@@ -164,6 +207,23 @@
     <div id="dom"></div>
   </section>
 </main>
+
+  </div>
+</div>
+<div id="replayBar">
+  <button id="replayPlay">▶ Replay</button>
+  <select id="replaySpeed"><option>1x</option><option>2x</option><option>5x</option><option>10x</option></select>
+  <input type="range" id="replaySlider" min="0" max="100" value="100">
+  <span id="replayClock" style="color:var(--muted)">Live</span>
+</div>
+<div id="indModal"><div id="indBox">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <h2 style="margin:0;font-size:16px">Indicators</h2>
+    <button id="indClose">✕</button>
+  </div>
+  <div id="indList"></div>
+  <p style="color:var(--muted);font-size:12.5px">Bật/tắt lớp hiển thị trên chart orderflow. Thư viện indicator sẽ mở rộng dần theo CORE.md.</p>
+</div></div>
 
 <script>
 "use strict";
@@ -544,6 +604,55 @@ $("jAdd").onclick=()=>{
   $("jPnl").value="";$("jNote").value="";renderJournal();
 };
 renderJournal();
+/* ---------- UI v3 shell ---------- */
+document.querySelectorAll("#sessionBar [data-session]").forEach(b=>{
+  b.onclick=()=>{document.querySelectorAll("#sessionBar [data-session]")
+    .forEach(x=>x.classList.toggle("active",x===b));
+    setStatus("Phiên "+b.dataset.session+" · "+(S.mode==="demo"?"Demo data":S.symbol));};
+});
+document.querySelectorAll("#drawBar button").forEach(b=>{
+  b.onclick=()=>{document.querySelectorAll("#drawBar button")
+    .forEach(x=>x.classList.toggle("active",x===b));};
+});
+const INDICATORS=["Footprint bid × ask","Volume Profile (POC/VAH/VAL)","Delta / CVD",
+  "Imbalance ≥ 3:1","DOM Heatmap","Gamma Levels (QQQ/SPY → NQ/ES)","VWAP","EMA 21/50",
+  "Big Trades","Session Levels (Asia/London/NY)"];
+const indState=JSON.parse(localStorage.getItem("trueflow-indicators")||"{}");
+function renderIndicators(){
+  $("indList").innerHTML=INDICATORS.map((name,i)=>{
+    const on=indState[name]!==false;
+    return `<div class="indRow"><span>${name}</span>
+      <button class="switch ${on?"on":""}" data-ind="${i}">${on?"ON":"OFF"}</button></div>`;
+  }).join("");
+  document.querySelectorAll("[data-ind]").forEach(b=>b.onclick=()=>{
+    const name=INDICATORS[+b.dataset.ind];
+    indState[name]=indState[name]===false?true:false;
+    try{localStorage.setItem("trueflow-indicators",JSON.stringify(indState));}catch{}
+    renderIndicators();
+  });
+}
+$("btnIndicators").onclick=()=>{renderIndicators();$("indModal").classList.add("open");};
+$("indClose").onclick=()=>$("indModal").classList.remove("open");
+$("indModal").onclick=e=>{if(e.target.id==="indModal")$("indModal").classList.remove("open");};
+$("btnLayout").onclick=()=>setStatus("Layout: Orderflow + DOM + Plan (kéo-thả panel: sắp tới)");
+let replayTimer=null;
+$("replayPlay").onclick=()=>{
+  if(replayTimer){clearInterval(replayTimer);replayTimer=null;
+    $("replayPlay").textContent="▶ Replay";$("replayClock").textContent="Live";
+    $("replaySlider").value=100;return;}
+  let v=0;$("replayPlay").textContent="⏸ Dừng";
+  const speed=parseInt($("replaySpeed").value)||1;
+  replayTimer=setInterval(()=>{v+=speed;if(v>=100){v=100;
+    clearInterval(replayTimer);replayTimer=null;
+    $("replayPlay").textContent="▶ Replay";$("replayClock").textContent="Live";}
+    $("replaySlider").value=v;
+    if(v<100)$("replayClock").textContent="Replay "+v+"% (demo — chờ lưu trữ phiên)";
+  },120);
+};
+$("replaySlider").oninput=e=>{
+  $("replayClock").textContent=+e.target.value>=100?"Live":
+    "Replay "+e.target.value+"% (demo — chờ lưu trữ phiên)";};
+
 setMode("demo");
 </script>
 </body>
