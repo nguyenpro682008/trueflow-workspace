@@ -29,6 +29,9 @@ NQ/ES), Replay, Backtest, Nhật ký. Kiến trúc chi tiết: `CORE.md`.
       Bản macOS của OpenMarket không cần thêm (cùng lõi Electron/UI web).
 - [x] Sườn UI v3: thanh phiên Asia/London/NY/Daily, toolbar vẽ bên trái,
       modal Indicators (10 lớp bật/tắt, lưu local), thanh Replay demo.
+- [x] `frame.html`: khung sạch làm lại theo ảnh TradingView/OpenMarket
+      chủ dự án gửi — 1 thanh trên, toolbar trái, watchlist phải, rail,
+      thanh dưới, chart trống (chưa nến). Chờ chủ dự án duyệt khung.
 - [x] Vỏ ngoài UI v5 (làm từ ngoài vào trong, theo ý chủ dự án): topbar
       tìm symbol/alert/lưu layout/settings/toàn màn hình, TF pills,
       toolbar vẽ 18 công cụ, sidebar phải 10 panel + watchlist drawer,

@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrueFlow — Khung giao diện</title>
+<style>
+  :root{
+    --bg:#131722; --panel:#1e222d; --panel2:#2a2e39; --line:#2a2e39;
+    --text:#d1d4dc; --muted:#787b86; --blue:#2962ff; --green:#089981; --red:#f23645;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--text);overflow:hidden;
+    font:13px/1.4 -apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    display:grid;grid-template-rows:38px 1fr 28px;grid-template-columns:52px 1fr 320px 52px;
+    grid-template-areas:"top top top top" "left chart watch rail" "left bottom bottom rail"}
+  button{background:none;border:0;color:var(--text);font:inherit;cursor:pointer;
+    border-radius:6px;padding:5px 8px;white-space:nowrap}
+  button:hover{background:var(--panel2)}
+  button.on{color:var(--blue)}
+  .sep{width:1px;height:22px;background:var(--line);margin:0 4px;flex:none}
+  svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.5;
+    stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+
+  /* ── Thanh trên ── */
+  #top{grid-area:top;display:flex;align-items:center;gap:2px;padding:0 8px;
+    background:var(--panel);border-bottom:1px solid var(--line)}
+  #top .sym{font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px}
+  #top .sym small{color:var(--muted);font-weight:400}
+  #top .sp{flex:1}
+  #publish{background:var(--blue);color:#fff;font-weight:600;padding:6px 16px;border-radius:6px}
+  #publish:hover{background:#1e53e5}
+
+  /* ── Toolbar vẽ trái ── */
+  #left{grid-area:left;background:var(--panel);border-right:1px solid var(--line);
+    display:flex;flex-direction:column;align-items:center;padding:6px 0;gap:2px;overflow:hidden}
+  #left button{width:40px;height:40px;padding:0;color:var(--muted)}
+  #left button:hover{color:var(--text)}
+  #left button.on{color:var(--blue);background:rgba(41,98,255,.12)}
+  #left .sep{width:28px;height:1px;margin:5px 0}
+
+  /* ── Vùng chart trống ── */
+  #chart{grid-area:chart;position:relative;background:var(--bg);overflow:hidden}
+  #legend{position:absolute;top:10px;left:14px;font-size:13px;z-index:2}
+  #legend b{font-size:14px}
+  #legend .ohlc{color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
+  #legend .ohlc .up{color:var(--green)} #legend .ohlc .dn{color:var(--red)}
+  #watermark{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:120px;font-weight:800;color:rgba(209,212,220,.045);letter-spacing:.02em;
+    user-select:none;pointer-events:none}
+  #grid{position:absolute;inset:0 64px 26px 0;
+    background:
+      repeating-linear-gradient(to right,transparent 0 119px,rgba(42,46,57,.55) 119px 120px),
+      repeating-linear-gradient(to bottom,transparent 0 79px,rgba(42,46,57,.55) 79px 80px)}
+  #priceAxis{position:absolute;top:0;right:0;bottom:26px;width:64px;
+    border-left:1px solid var(--line);color:var(--muted);font-size:11px;
+    font-variant-numeric:tabular-nums}
+  #priceAxis span{position:absolute;right:8px;transform:translateY(-50%)}
+  #lastPrice{position:absolute;right:0;background:var(--red);color:#fff;font-size:11px;
+    padding:2px 6px;border-radius:3px;transform:translateY(-50%);font-weight:600}
+  #timeAxis{position:absolute;left:0;right:64px;bottom:0;height:26px;
+    border-top:1px solid var(--line);color:var(--muted);font-size:11px}
+  #timeAxis span{position:absolute;top:6px;transform:translateX(-50%)}
+
+  /* ── Watchlist phải ── */
+  #watch{grid-area:watch;background:var(--panel);border-left:1px solid var(--line);
+    display:flex;flex-direction:column;overflow:hidden}
+  #watch header{display:flex;align-items:center;gap:4px;padding:10px 12px 6px}
+  #watch header b{font-size:14px}
+  #watch .cols{display:grid;grid-template-columns:1fr 84px 64px;gap:8px;
+    padding:6px 12px;color:var(--muted);font-size:11px;border-bottom:1px solid var(--line)}
+  #watch .row{display:grid;grid-template-columns:1fr 84px 64px;gap:8px;align-items:center;
+    padding:7px 12px;cursor:pointer;font-variant-numeric:tabular-nums}
+  #watch .row:hover{background:var(--panel2)}
+  #watch .row.sel{background:rgba(41,98,255,.14)}
+  #watch .row .s{font-weight:600}
+  #watch .row .d{color:var(--muted);font-size:11px;display:block;font-weight:400}
+  .up{color:var(--green)} .dn{color:var(--red)}
+  #detail{border-top:1px solid var(--line);padding:12px;margin-top:auto}
+  #detail .name{font-weight:700;font-size:14px}
+  #detail .sub{color:var(--muted);font-size:11.5px;margin:2px 0 8px}
+  #detail .px{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+  #detail .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;margin-top:10px;
+    font-variant-numeric:tabular-nums}
+  #detail .grid div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);
+    padding:3px 0}
+  #detail .grid span{color:var(--muted)}
+
+  /* ── Rail phải ── */
+  #rail{grid-area:rail;background:var(--panel);border-left:1px solid var(--line);
+    display:flex;flex-direction:column;align-items:center;padding:6px 0;gap:2px}
+  #rail button{width:40px;height:40px;padding:0;color:var(--muted)}
+  #rail button:hover{color:var(--text)}
+  #rail button.on{color:var(--blue);background:rgba(41,98,255,.12)}
+  #rail .sep{width:28px;height:1px;margin:5px 0}
+
+  /* ── Thanh dưới ── */
+  #bottom{grid-area:bottom;display:flex;align-items:center;gap:2px;padding:0 10px;
+    background:var(--panel);border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+  #bottom button{padding:3px 8px;color:var(--muted)}
+  #bottom button:hover{color:var(--text)}
+  #bottom button.on{color:var(--blue)}
+  #bottom .sp{flex:1}
+
+  /* ── Hộp thoại ── */
+  #modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50}
+  #modal.open{display:flex;align-items:flex-start;justify-content:center;padding-top:8vh}
+  #box{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    width:min(520px,94vw);max-height:80vh;overflow:auto;padding:18px}
+  #box h2{font-size:16px;margin-bottom:12px}
+  #box input{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);
+    border-radius:8px;padding:9px 12px;font:inherit;margin-bottom:10px}
+  .mrow{display:flex;justify-content:space-between;gap:12px;padding:9px 8px;border-radius:8px;cursor:pointer}
+  .mrow:hover{background:var(--panel2)}
+  .mrow small{color:var(--muted)}
+  @media (max-width:1100px){body{grid-template-columns:52px 1fr 52px;
+    grid-template-areas:"top top top" "left chart rail" "left bottom rail"}#watch{display:none}}
+</style>
+</head>
+<body>
+
+<!-- ═══ THANH TRÊN ═══ -->
+<div id="top">
+  <button class="sym" id="btnSym" title="Tìm symbol (/)">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+    <span id="symName">NQ</span><small id="symDesc">Nasdaq 100 Futures · CME</small>
+  </button>
+  <button title="So sánh / thêm symbol">＋</button>
+  <div class="sep"></div>
+  <button data-tf>1</button><button data-tf class="on">5</button><button data-tf>15</button>
+  <button data-tf>60</button><button data-tf>D</button><button data-tf>W</button>
+  <div class="sep"></div>
+  <button id="btnType" title="Loại chart">
+    <svg viewBox="0 0 24 24"><path d="M7 4v3M7 17v3M5 7h4v10H5zM17 2v4M17 16v6M15 6h4v10h-4z"/></svg>
+  </button>
+  <button id="btnInd" title="Indicators">
+    <svg viewBox="0 0 24 24"><path d="M4 19c4-8 6-12 8-12 1.5 0 2 3 4 3 1.6 0 3-1.5 4-4"/></svg>
+    Indicators
+  </button>
+  <button title="Mẫu indicator">▦</button>
+  <div class="sep"></div>
+  <button id="btnAlert" title="Cảnh báo">
+    <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M10.3 21a2 2 0 0 0 3.4 0"/></svg>
+  </button>
+  <button id="btnReplay" title="Bar Replay">
+    <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 3"/></svg>
+  </button>
+  <div class="sep"></div>
+  <button title="Hoàn tác"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+  <button title="Làm lại"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+  <div class="sep"></div>
+  <button id="btnLayout" title="Bố cục">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h9"/></svg>
+  </button>
+  <button id="btnSettings" title="Cài đặt">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z"/></svg>
+  </button>
+  <button id="btnFull" title="Toàn màn hình">
+    <svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg>
+  </button>
+  <button title="Chụp ảnh chart">
+    <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2Z"/><circle cx="12" cy="13" r="4"/></svg>
+  </button>
+  <span class="sp"></span>
+  <button title="Lưu bố cục">Lưu</button>
+  <button id="publish">Xuất bản</button>
+</div>
+
+<!-- ═══ TOOLBAR VẼ TRÁI ═══ -->
+<div id="left">
+  <button class="on" title="Con trỏ / Crosshair"><svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="3"/></svg></button>
+  <button title="Đường xu hướng"><svg viewBox="0 0 24 24"><path d="M4 20 20 4"/><circle cx="4" cy="20" r="2"/><circle cx="20" cy="4" r="2"/></svg></button>
+  <button title="Đường ngang / dọc"><svg viewBox="0 0 24 24"><path d="M3 12h18M12 3v18" stroke-dasharray="3 3"/></svg></button>
+  <button title="Kênh / Pitchfork"><svg viewBox="0 0 24 24"><path d="M4 18 18 4M4 22 22 4M8 20 20 8"/></svg></button>
+  <div class="sep"></div>
+  <button title="Fibonacci"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 9.5h18M3 14h18M3 18.5h18" stroke-dasharray="4 3"/></svg></button>
+  <button title="Gann / hình học"><svg viewBox="0 0 24 24"><path d="M4 20 20 4M4 20h16M4 20V4"/></svg></button>
+  <div class="sep"></div>
+  <button title="Chữ / ghi chú"><svg viewBox="0 0 24 24"><path d="M5 5h14M12 5v14"/></svg></button>
+  <button title="Hình khối"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1"/></svg></button>
+  <button title="Cọ vẽ"><svg viewBox="0 0 24 24"><path d="M4 20c6 0 14-8 15-15l-3-1C9 6 4 14 4 20Z"/></svg></button>
+  <button title="Mũi tên / đánh dấu"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M11 5h8v8"/></svg></button>
+  <div class="sep"></div>
+  <button title="Đo lường / Long-Short"><svg viewBox="0 0 24 24"><path d="M3 17 17 3l4 4L7 21l-4-4Z"/><path d="m8 16 2 2M11 13l2 2M14 10l2 2"/></svg></button>
+  <button title="Nam châm"><svg viewBox="0 0 24 24"><path d="M6 3v8a6 6 0 0 0 12 0V3M6 3h4v5H6zM14 3h4v5h-4z"/></svg></button>
+  <button title="Khóa hình vẽ"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
+  <button title="Ẩn / hiện hình vẽ"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+  <button title="Xóa hình vẽ"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+</div>
+
+<!-- ═══ CHART TRỐNG ═══ -->
+<div id="chart">
+  <div id="grid"></div>
+  <div id="watermark">NQ</div>
+  <div id="legend">
+    <b id="lgSym">NQ</b> · Nasdaq 100 Futures · CME · 5
+    <div class="ohlc">O <span class="up">21.468,00</span> H <span class="up">21.491,25</span>
+      L <span class="dn">21.455,50</span> C <span class="up">21.482,25</span>
+      <span class="up">+14,25 (+0,07%)</span></div>
+  </div>
+  <div id="priceAxis"></div>
+  <div id="timeAxis"></div>
+</div>
+
+<!-- ═══ WATCHLIST PHẢI ═══ -->
+<div id="watch">
+  <header><b>Watchlist</b><span style="flex:1"></span>
+    <button title="Thêm symbol">＋</button><button title="Tùy chọn">···</button></header>
+  <div class="cols"><span>Symbol</span><span style="text-align:right">Giá</span>
+    <span style="text-align:right">Thay đổi</span></div>
+  <div id="wlRows"></div>
+  <div id="detail">
+    <div class="name" id="dName">NQ — Nasdaq 100 Futures</div>
+    <div class="sub">CME · Futures · USD</div>
+    <div class="px" id="dPx">21.482,25</div>
+    <div class="up" id="dChg">+89,50 (+0,42%) hôm nay</div>
+    <div class="grid">
+      <div><span>Mở</span><b>21.392,75</b></div><div><span>Cao</span><b>21.510,00</b></div>
+      <div><span>Thấp</span><b>21.361,25</b></div><div><span>Đóng trước</span><b>21.392,75</b></div>
+      <div><span>Khối lượng</span><b>412,8K</b></div><div><span>OI</span><b>218,4K</b></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ RAIL PHẢI ═══ -->
+<div id="rail">
+  <button class="on" title="Watchlist"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8Z"/></svg></button>
+  <button title="Cảnh báo"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M10.3 21a2 2 0 0 0 3.4 0"/></svg></button>
+  <button title="Data window"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg></button>
+  <button title="Lịch kinh tế"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
+  <button title="Tin tức"><svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2Z"/><path d="M17 8h3v9a2 2 0 0 1-2 2M7 9h7M7 13h7"/></svg></button>
+  <div class="sep"></div>
+  <button title="Object tree"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 7 6 11M12 7l6 4M6 11v6M18 11v6"/><circle cx="12" cy="3" r="1.6"/><circle cx="6" cy="19" r="1.6"/><circle cx="18" cy="19" r="1.6"/></svg></button>
+  <button title="Option / gamma"><svg viewBox="0 0 24 24"><path d="M6 3v10a6 6 0 0 0 12 0"/></svg></button>
+  <button title="Nhật ký"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM9 3v18"/></svg></button>
+  <button title="Ghi chú"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5Z"/></svg></button>
+  <div class="sep"></div>
+  <button title="Trợ giúp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5A2.5 2.5 0 1 1 12 14v1M12 18h.01"/></svg></button>
+</div>
+
+<!-- ═══ THANH DƯỚI ═══ -->
+<div id="bottom">
+  <button data-r>1D</button><button data-r>5D</button><button data-r>1M</button>
+  <button data-r>3M</button><button data-r>6M</button><button data-r>YTD</button>
+  <button data-r>1Y</button><button data-r>5Y</button><button data-r class="on">All</button>
+  <span class="sp"></span>
+  <span id="clock"></span><span>UTC+7</span>
+  <button id="btnLog">log</button><button class="on">auto</button>
+</div>
+
+<div id="modal"><div id="box"></div></div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const WL=[["NQ","Nasdaq 100","21.482,25","+0,42%",1],["ES","S&P 500","6.914,50","+0,31%",1],
+["MNQ","Micro Nasdaq","21.481,75","+0,42%",1],["MES","Micro S&P","6.914,25","+0,30%",1],
+["QQQ","Invesco QQQ","612,84","+0,55%",1],["SPY","SPDR S&P 500","689,12","+0,28%",1],
+["VIX","Volatility","14,62","−3,10%",0],["CL","Crude Oil","71,84","−0,64%",0],
+["GC","Gold","2.914,2","+0,18%",1],["BTCUSDT","Bitcoin","97.500","+1,24%",1]];
+$("wlRows").innerHTML=WL.map((w,i)=>
+ `<div class="row${i===0?" sel":""}" data-s="${w[0]}" data-d="${w[1]}" data-p="${w[2]}">
+    <span class="s">${w[0]}<span class="d">${w[1]}</span></span>
+    <span style="text-align:right">${w[2]}</span>
+    <span style="text-align:right" class="${w[4]?"up":"dn"}">${w[3]}</span></div>`).join("");
+document.querySelectorAll("#wlRows .row").forEach(r=>r.onclick=()=>{
+  document.querySelectorAll("#wlRows .row").forEach(x=>x.classList.toggle("sel",x===r));
+  $("symName").textContent=r.dataset.s;
+  $("symDesc").textContent=r.dataset.d;
+  $("lgSym").textContent=r.dataset.s;
+  $("watermark").textContent=r.dataset.s;
+  $("dName").textContent=r.dataset.s+" — "+r.dataset.d;
+  $("dPx").textContent=r.dataset.p;
+});
+/* trục giá / giờ tĩnh cho khung */
+const pa=$("priceAxis");let ph="";
+for(let i=0;i<=10;i++){const p=21560-i*16;
+  ph+=`<span style="top:${6+i*8.8}%">${p.toLocaleString("vi-VN")}</span>`;}
+ph+=`<div id="lastPrice" style="top:52%">21.482,25</div>`;
+pa.innerHTML=ph;
+const ta=$("timeAxis");let th="";
+["09:30","10:00","10:30","11:00","11:30","12:00","12:30","13:00","13:30","14:00"]
+ .forEach((t,i)=>th+=`<span style="left:${6+i*10}%">${t}</span>`);
+ta.innerHTML=th;
+/* tương tác khung */
+document.querySelectorAll("#left button,#rail button").forEach(b=>b.onclick=()=>{
+  b.parentElement.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));});
+document.querySelectorAll("[data-tf]").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("[data-tf]").forEach(x=>x.classList.toggle("on",x===b));});
+document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",x===b));});
+function openBox(title,rows){
+  $("box").innerHTML=`<h2>${title}</h2>`+rows.map(r=>
+   `<div class="mrow"><span>${r[0]}</span><small>${r[1]||""}</small></div>`).join("");
+  $("modal").classList.add("open");
+}
+$("modal").onclick=e=>{if(e.target.id==="modal")$("modal").classList.remove("open");};
+$("btnSym").onclick=()=>{
+  $("box").innerHTML=`<h2>Tìm symbol</h2><input id="q" placeholder="NQ, ES, QQQ, BTC…"><div id="ql"></div>`;
+  $("modal").classList.add("open");$("q").focus();
+  const draw=q=>{$("ql").innerHTML=WL.filter(w=>(w[0]+w[1]).toLowerCase().includes(q.toLowerCase()))
+    .map(w=>`<div class="mrow" data-q="${w[0]}"><b>${w[0]}</b><small>${w[1]}</small></div>`).join("");
+    document.querySelectorAll("[data-q]").forEach(r=>r.onclick=()=>{
+      document.querySelector(`#wlRows .row[data-s="${r.dataset.q}"]`)?.click();
+      $("modal").classList.remove("open");});};
+  draw("");$("q").oninput=e=>draw(e.target.value);
+};
+$("btnInd").onclick=()=>openBox("Indicators",
+  [["Footprint bid × ask","Orderflow"],["Volume Profile","POC · VAH · VAL"],
+   ["Delta / CVD","Orderflow"],["DOM Heatmap","Level 2"],["Gamma Levels","QQQ/SPY → NQ/ES"],
+   ["VWAP","Phiên"],["EMA 21 / 50","Xu hướng"],["Big Trades","Tape"]]);
+$("btnType").onclick=()=>openBox("Loại chart",
+  [["Nến Nhật",""],["Footprint","bid × ask"],["Heatmap","thanh khoản"],
+   ["Vùng / Đường",""],["TPO","Market Profile"],["Renko",""]]);
+$("btnAlert").onclick=()=>openBox("Tạo cảnh báo",
+  [["Giá vượt lên / xuống dưới",""],["Chạm POC / VAH / VAL",""],
+   ["Chạm gamma flip / call wall / put wall",""],["Delta vượt ngưỡng",""]]);
+$("btnLayout").onclick=()=>openBox("Bố cục",
+  [["1 chart",""],["2 chart","NQ + ES"],["4 chart","NQ · ES · QQQ · SPY"],
+   ["Workspace","chart + option + nhật ký"]]);
+$("btnSettings").onclick=()=>openBox("Cài đặt",
+  [["Múi giờ","Asia/Ho_Chi_Minh"],["Thang giá","tự động"],["Lưới nền","mờ"],
+   ["Crosshair","bám chuột"],["Ngôn ngữ","Tiếng Việt"]]);
+$("btnReplay").onclick=()=>openBox("Bar Replay",
+  [["Phát / dừng",""],["Tốc độ 1x · 2x · 5x · 10x",""],["Chọn điểm bắt đầu",""]]);
+$("btnFull").onclick=()=>document.fullscreenElement?
+  document.exitFullscreen():document.documentElement.requestFullscreen?.();
+$("btnLog").onclick=e=>e.target.classList.toggle("on");
+setInterval(()=>$("clock").textContent=
+  new Date().toLocaleTimeString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}),1000);
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT")return;
+  if(e.key==="/"){e.preventDefault();$("btnSym").click();}
+  if(e.key==="Escape")$("modal").classList.remove("open");
+});
+</script>
+</body>
+</html>
