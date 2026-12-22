@@ -1,6 +1,7 @@
 # STATUS.md — Trạng thái dự án
 
 Cập nhật lần cuối: 2026-12-22
+Repo: https://github.com/nguyenpro682008/trueflow-workspace (public, theo lựa chọn của chủ dự án)
 
 ## Mục tiêu
 Workspace trading nội bộ gồm: Tổng quan thị trường, Orderflow (footprint /
