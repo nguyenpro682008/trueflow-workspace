@@ -1,0 +1,64 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TrueFlow C — Workspace Grid</title><style>
+*{box-sizing:border-box}body{margin:0;background:#0b0d12;color:#e5e9f2;font:13px system-ui}
+header{display:flex;gap:8px;align-items:center;padding:9px 14px;background:#11141c;border-bottom:1px solid #232838;flex-wrap:wrap}
+.logo{font-weight:850}.logo b{color:#f59e0b}
+.tab{padding:6px 13px;border:1px solid #2a3042;border-radius:8px;color:#aeb8cc}
+.tab.on{background:#f59e0b;color:#171106;border-color:#f59e0b;font-weight:800}
+main{display:grid;grid-template-columns:repeat(12,1fr);gap:12px;padding:12px}
+.card{background:#12151f;border:1px solid #232838;border-radius:14px;padding:14px;overflow:hidden}
+h3{margin:0 0 10px;font-size:11px;letter-spacing:.15em;color:#8b96b0}
+.big{font-size:26px;font-weight:850}.up{color:#22c55e}.down{color:#f43f5e}.amber{color:#f59e0b}
+canvas{width:100%;display:block}
+.row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #232838}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;background:rgba(245,158,11,.14);color:#fbbf24;font-weight:700}
+@media(max-width:1000px){.card{grid-column:span 12!important}}
+</style></head><body>
+<header><span class="logo">TRUE<b>FLOW</b> · C</span>
+<span class="tab">Asia</span><span class="tab">London</span><span class="tab on">New York</span><span class="tab">Daily</span>
+<span style="flex:1"></span><span class="tab">Tổng quan</span><span class="tab on">Orderflow</span><span class="tab">Option Terminal</span><span class="tab">Replay</span><span class="tab">Nhật ký</span></header>
+<main>
+<div class="card" style="grid-column:span 8"><h3>NQ · FOOTPRINT + DELTA</h3><canvas id="cv" height="330"></canvas></div>
+<div class="card" style="grid-column:span 4"><h3>TRADE PLAN · QQQ → NQ</h3>
+ <div class="big amber">Long bias</div><p><span class="badge">Gamma dương</span> <span class="badge">Trên gamma flip</span></p>
+ <div class="row"><span>Spot NQ</span><b id="px"></b></div>
+ <div class="row"><span>Call wall</span><b class="up">21.560</b></div>
+ <div class="row"><span>Gamma flip</span><b class="amber">21.430</b></div>
+ <div class="row"><span>Put wall</span><b class="down">21.280</b></div>
+ <div class="row"><span>POC / VAH / VAL</span><b>21.461 / 21.498 / 21.402</b></div>
+ <p style="color:#8b96b0">Kịch bản: giữ trên flip → mua nhịp hồi về POC; mất flip → đứng ngoài. (Demo, không phải khuyến nghị đầu tư.)</p></div>
+<div class="card" style="grid-column:span 4"><h3>GEX THEO STRIKE (QQQ)</h3><canvas id="gex" height="190"></canvas></div>
+<div class="card" style="grid-column:span 4"><h3>THỊ TRƯỜNG</h3><div id="mkt"></div></div>
+<div class="card" style="grid-column:span 4"><h3>NHẬT KÝ · TUẦN NÀY</h3>
+ <div class="row"><span>Số lệnh</span><b>14</b></div><div class="row"><span>Win rate</span><b class="up">57%</b></div>
+ <div class="row"><span>PnL</span><b class="up">+$1.284</b></div><div class="row"><span>Lệnh tốt nhất</span><b>NQ long POC +$420</b></div>
+ <p style="color:#8b96b0">Ghi chú: tránh FOMO sau tin CPI, chờ retest.</p></div>
+</main><script>
+const R=(a,b)=>a+Math.random()*(b-a);
+let price=21482.25; const candles=[];
+for(let i=0;i<70;i++){const o=price,c=o+R(-14,15);candles.push({o,h:Math.max(o,c)+R(1,7),l:Math.min(o,c)-R(1,7),c,v:R(400,2600),d:R(-900,1100)});price=c;}
+function fit(cv){const d=devicePixelRatio||1,r=cv.getBoundingClientRect();cv.width=r.width*d;cv.height=r.height*d;const x=cv.getContext('2d');x.scale(d,d);return[x,r.width,r.height];}
+
+document.getElementById('px').textContent=price.toFixed(2);
+const [x,W,H]=fit(document.getElementById('cv'));
+const sub=candles.slice(-26),lo=Math.min(...sub.map(c=>c.l))-3,hi=Math.max(...sub.map(c=>c.h))+3;
+const Y=p=>H-24-(p-lo)/(hi-lo)*(H-44),cw=W/sub.length;
+x.font='10px system-ui';
+sub.forEach((c,i)=>{const up=c.c>=c.o,col=up?'#22c55e':'#f43f5e';
+ x.fillStyle=up?'rgba(34,197,94,.13)':'rgba(244,63,94,.13)';
+ x.fillRect(i*cw+1,Y(c.h),cw-2,Y(c.l)-Y(c.h));
+ x.strokeStyle=col;x.strokeRect(i*cw+1,Y(Math.max(c.o,c.c)),cw-2,Math.max(3,Math.abs(Y(c.o)-Y(c.c))));
+ x.fillStyle=col;const rows=5;
+ for(let r=0;r<rows;r++){const bid=Math.round(R(2,240)),ask=Math.round(R(2,240));
+  x.fillText(bid+'×'+ask,i*cw+4,Y(c.h)+(r+1)*(Y(c.l)-Y(c.h))/(rows+1));}
+ x.fillStyle=c.d>=0?'#22c55e':'#f43f5e';
+ x.fillText('Δ'+Math.round(c.d),i*cw+4,H-8);});
+const [g,GW,GH]=fit(document.getElementById('gex'));
+for(let i=0;i<22;i++){const v=Math.sin(i/3.4)*R(.4,1),bw=GW/22;
+ g.fillStyle=v>=0?'#22c55e':'#f43f5e';
+ g.fillRect(i*bw+2,GH/2-Math.max(0,v)*(GH/2-14),bw-4,Math.abs(v)*(GH/2-14));}
+g.strokeStyle='#3a435c';g.beginPath();g.moveTo(0,GH/2);g.lineTo(GW,GH/2);g.stroke();
+const mkt=[['NQ','21.482','+0.42%',1],['ES','6.914','+0.31%',1],['QQQ','612.84','+0.55%',1],['SPY','689.12','+0.28%',1],['VIX','14.62','-3.1%',0]];
+document.getElementById('mkt').innerHTML=mkt.map(m=>
+ `<div class="row"><b>${m[0]}</b><span>${m[1]}</span><span class="${m[3]?'up':'down'}">${m[2]}</span></div>`).join('');
+</script></body></html>

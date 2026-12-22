@@ -29,6 +29,9 @@ NQ/ES), Replay, Backtest, Nhật ký. Kiến trúc chi tiết: `CORE.md`.
       Bản macOS của OpenMarket không cần thêm (cùng lõi Electron/UI web).
 - [x] Sườn UI v3: thanh phiên Asia/London/NY/Daily, toolbar vẽ bên trái,
       modal Indicators (10 lớp bật/tắt, lưu local), thanh Replay demo.
+- [x] 3 bản giao diện để chủ dự án lựa chọn trong `ui-variants/`:
+      A Heatmap Terminal, B Modern Minimal, C Workspace Grid
+      (tham khảo phong cách chart trading trên GitHub).
 
 ## Đang chờ / chưa làm
 - [ ] Data futures thật: cần Quantower + tài khoản Rithmic của chủ dự án;
@@ -53,3 +56,4 @@ NQ/ES), Replay, Backtest, Nhật ký. Kiến trúc chi tiết: `CORE.md`.
 - 2026-12-22: Thêm `AGENTS.md` + `STATUS.md`, đưa dự án lên GitHub để
   làm việc tiếp bằng bất kỳ AI nào.
 - 2026-12-22: REA phân tích OpenMarket + TradingView; dựng sườn UI v3.
+- 2026-12-22: Dựng 3 bản giao diện A/B/C trong `ui-variants/` để lựa chọn.

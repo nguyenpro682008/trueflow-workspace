@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TrueFlow A — Heatmap Terminal</title><style>
+*{box-sizing:border-box}body{margin:0;background:#04070f;color:#dbe7ff;font:13px system-ui}
+header{display:flex;gap:14px;align-items:center;padding:10px 16px;background:#08101f;border-bottom:1px solid #16263f}
+.logo{font-weight:800;letter-spacing:.08em}.logo b{color:#38bdf8}
+.pill{border:1px solid #1e3a5f;border-radius:999px;padding:4px 11px;color:#9fc3ee}
+.pill.on{background:#0c2b4a;color:#7dd3fc;border-color:#38bdf8}
+main{display:grid;grid-template-columns:1fr 230px 210px;gap:1px;background:#16263f;height:calc(100vh - 49px)}
+section{background:#050b16;padding:10px;overflow:hidden}h3{margin:0 0 8px;font-size:11px;letter-spacing:.16em;color:#6f93bd}
+canvas{width:100%;height:calc(100% - 24px);display:block}
+.dom div,.tape div{display:flex;justify-content:space-between;padding:3px 6px;font-variant-numeric:tabular-nums;border-radius:4px}
+.ask{color:#fb7185}.bid{color:#34d399}.hot{background:rgba(56,189,248,.14)}
+.big{font-size:22px;font-weight:800}
+</style></head><body>
+<header><span class="logo">TRUE<b>FLOW</b> · A</span><span class="pill on">NQ</span><span class="pill">ES</span><span class="pill">CL</span>
+<span class="pill">1m</span><span class="pill on">5m</span><span class="pill">15m</span>
+<span style="flex:1"></span><span class="big" id="px"></span><span style="color:#34d399">▲ +0.42%</span><span class="pill">● DEMO</span></header>
+<main>
+<section><h3>LIQUIDITY HEATMAP · TRADE BUBBLES · CVD</h3><canvas id="cv"></canvas></section>
+<section><h3>DOM LADDER</h3><div class="dom" id="dom"></div></section>
+<section><h3>TAPE · BIG TRADES</h3><div class="tape" id="tape"></div></section>
+</main><script>
+const R=(a,b)=>a+Math.random()*(b-a);
+let price=21482.25; const candles=[];
+for(let i=0;i<70;i++){const o=price,c=o+R(-14,15);candles.push({o,h:Math.max(o,c)+R(1,7),l:Math.min(o,c)-R(1,7),c,v:R(400,2600),d:R(-900,1100)});price=c;}
+function fit(cv){const d=devicePixelRatio||1,r=cv.getBoundingClientRect();cv.width=r.width*d;cv.height=r.height*d;const x=cv.getContext('2d');x.scale(d,d);return[x,r.width,r.height];}
+
+document.getElementById('px').textContent=price.toFixed(2);
+const [x,W,H]=fit(document.getElementById('cv'));
+const lo=Math.min(...candles.map(c=>c.l))-6,hi=Math.max(...candles.map(c=>c.h))+6;
+const Y=p=>H-(p-lo)/(hi-lo)*H, cw=W/candles.length;
+// heatmap bands
+for(let r=0;r<46;r++){const p=lo+(hi-lo)*r/46;for(let i=0;i<candles.length;i+=2){
+ const near=Math.exp(-Math.abs(p-candles[i].c)/26),v=near*R(.25,1);
+ x.fillStyle=`rgba(${Math.round(20+v*40)},${Math.round(60+v*130)},${Math.round(140+v*115)},${v*.55})`;
+ x.fillRect(i*cw,Y(p)-H/92,cw*2,H/46);}}
+// candles + bubbles
+candles.forEach((c,i)=>{const up=c.c>=c.o,col=up?'#22c55e':'#f43f5e';x.strokeStyle=col;x.fillStyle=col;
+ x.beginPath();x.moveTo(i*cw+cw/2,Y(c.h));x.lineTo(i*cw+cw/2,Y(c.l));x.stroke();
+ x.fillRect(i*cw+2,Y(Math.max(c.o,c.c)),cw-4,Math.max(2,Math.abs(Y(c.o)-Y(c.c))));
+ if(c.v>1900){x.globalAlpha=.75;x.beginPath();x.arc(i*cw+cw/2,Y(c.c),4+c.v/500,0,7);x.fill();x.globalAlpha=1;}});
+// CVD strip
+x.strokeStyle='#f59e0b';x.lineWidth=2;x.beginPath();let s=0;
+candles.forEach((c,i)=>{s+=c.d;const y=H-26-s/260;i?x.lineTo(i*cw,y):x.moveTo(0,y);});x.stroke();
+x.fillStyle='#8fb6dd';x.font='11px system-ui';
+for(let i=0;i<=6;i++){const p=lo+(hi-lo)*i/6;x.fillText(p.toFixed(0),W-44,Y(p));}
+let dom='';for(let i=14;i>=-14;i--){const p=price+i*.25,s=Math.round(R(4,420));
+ dom+=`<div class="${i>0?'ask':i<0?'bid':'hot'}"><span>${p.toFixed(2)}</span><span>${i===0?'◀ '+s:s}</span></div>`;}
+document.getElementById('dom').innerHTML=dom;
+let tape='';for(let i=0;i<26;i++){const b=Math.random()>.45;
+ tape+=`<div class="${b?'bid':'ask'}"><span>${(price+R(-6,6)).toFixed(2)}</span><span>${b?'BUY':'SELL'} ${Math.round(R(2,180))}</span></div>`;}
+document.getElementById('tape').innerHTML=tape;
+</script></body></html>
